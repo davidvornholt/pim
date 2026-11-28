@@ -1,11 +1,8 @@
 # pim, compiled the same way as `bun run install:user`, with its agent skills
 # in share/pim/skills/<skill>/SKILL.md.
-#
-# The node_modules hash below changes whenever bun.lock or the Bun version
-# changes. Then `nix build .#default` fails and prints the expected value
-# after "got:"; put that value in outputHash.
 {
   bun,
+  callPackage,
   lastModifiedDate,
   lib,
   stdenvNoCC,
@@ -22,32 +19,9 @@ let
     lib.filterAttrs (_name: type: type == "directory") (builtins.readDir ../apps/cli/skills)
   );
   # The CLI's runtime dependencies only; the compiled binary bundles them.
-  # The name holds Bun's version and a digest of bun.lock, so a change to either
-  # installs them again and fails on a stale hash instead of silently reusing
-  # the old dependencies.
-  lockDigest = builtins.substring 0 12 (builtins.hashFile "sha256" ../bun.lock);
-  nodeModules = stdenvNoCC.mkDerivation {
-    name = "${pname}-node-modules-bun-${bun.version}-${lockDigest}";
-    inherit src;
-    nativeBuildInputs = [ bun ];
-    dontConfigure = true;
-    buildPhase = ''
-      runHook preBuild
-      export HOME=$TMPDIR BUN_INSTALL_CACHE_DIR=$TMPDIR/bun-cache
-      bun install --frozen-lockfile --production --ignore-scripts --no-progress
-      runHook postBuild
-    '';
-    installPhase = ''
-      runHook preInstall
-      mkdir "$out"
-      find . -type d -name node_modules -prune -print0 | tar --null --files-from=- -cf - | tar -C "$out" -xf -
-      runHook postInstall
-    '';
-    dontFixup = true;
-    outputHash = "sha256-VHbIErL8uaIjvyxLgq8KEjROaV+OZX58Sia+irMvnbg=";
-    outputHashAlgo = "sha256";
-    outputHashMode = "recursive";
-    impureEnvVars = lib.fetchers.proxyImpureEnvVars;
+  nodeModules = callPackage ./bun-lock-deps.nix {
+    inherit bun src;
+    name = "${pname}-node-modules";
   };
 in
 stdenvNoCC.mkDerivation {
