@@ -376,6 +376,8 @@
       // CLI output is the user interface; these modules do not read process
       // environment variables directly.
       "includes": [
+        "packages/standards-cli/src/bun-command.ts",
+        "packages/standards-cli/src/creds-example.ts",
         "packages/standards-cli/src/dev-env.ts",
         "packages/standards-cli/src/dev-env-brokered-refresh.ts",
         "packages/standards-cli/src/screenshots-commands.ts",
@@ -410,6 +412,7 @@
         "packages/standards-cli/src/dev-env-dotenv.test.ts",
         "packages/standards-cli/src/dev-env-layers.test.ts",
         "packages/standards-cli/src/dev-env.test.ts",
+        "packages/standards-cli/src/github-actions-policy.test.ts",
         "packages/standards-cli/src/github-diff.test.ts",
         "packages/standards-cli/src/github-settings.test.ts",
         "packages/standards-cli/src/sops-secret-action-test-support.ts",

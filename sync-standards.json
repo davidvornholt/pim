@@ -4,7 +4,7 @@
   "payloads": {
     "core": {
       "agents": "agents-md/core.md",
-      "seeds": [".github/settings.local.json"],
+      "seeds": [".github/settings.local.json", "secrets/ci.example.yaml"],
       "paths": [
         "sync-standards.json",
         ".agents/skills/ci-pipelines",
@@ -40,6 +40,7 @@
         "nix/bun-archives.json",
         "nix/package-source.nix",
         "nix/package-source-check.nix",
+        "nix/bun-lock-deps.nix",
         ".github/dependabot.yml",
         ".github/actions/app-release",
         "packages/typescript-config",
