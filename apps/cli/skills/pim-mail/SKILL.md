@@ -14,7 +14,7 @@ Run `pim mail --help` for the mail commands and `pim <command> --help` for optio
 - Keep the `account`, `folder`, `uid`, and `uidValidity` values that commands print; later commands need them, such as `pim mail read --account <account> --folder <folder> --uid <uid> --uid-validity <uidValidity>`. `pim mail draft update` prints a new uid. If a command says the folder was reindexed, search again and use the fresh hit.
 - To reply, use the message's account and pass its folder, uid, and uidValidity as `--reply-folder`, `--reply-uid`, and `--reply-uid-validity`. This quotes and threads the message. Set the subject yourself. Address it with `--to` to the `replyTo` that `pim mail read` prints for the message, or to its `from` when `replyTo` is empty.
 - A message with a `text/calendar` attachment carries calendar data, such as an invitation. Read and answer it with `pim calendar invitation` and `pim calendar respond` from the pim-calendar skill, not with a plain reply. `pim mail draft update` drops the calendar data from an answer draft; run `pim calendar respond` again instead.
-- Delete a draft only when the user asked for it.
+- Delete a draft only when the user asked for it, or when you saved it yourself in this session and have since replaced it with a new draft, so the user doesn't send both.
 - Move or mark messages only when the user asked for it. To delete a message, move it with `--trash`.
 - Change Sieve filters only when the user asked for it. `pim mail sieve put` replaces the whole script, so start from `pim mail sieve get` of the active script, keep its other rules, and pipe the result back. Filters act only on mail that arrives later.
 - A search lists accounts it could not search under `failures`. Read it before saying nothing was found.
