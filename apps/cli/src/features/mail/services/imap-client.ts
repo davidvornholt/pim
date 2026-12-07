@@ -1,4 +1,4 @@
-import { Duration, Effect, Exit, Fiber, Ref } from 'effect';
+import { Duration, Effect, Exit, Fiber, Ref, type Scope } from 'effect';
 import { ImapFlow } from 'imapflow';
 import type { MailAccount } from '../../../shared/accounts/account';
 import {
@@ -110,6 +110,17 @@ export const connectClient = (
     ),
   );
 
+// A further connection for a search to spread folders over. Closing the
+// scope closes it.
+export const openConnection = (
+  account: MailAccount,
+  login: ImapLogin,
+): Effect.Effect<ImapFlow, ImapError, Scope.Scope> =>
+  Effect.acquireRelease(
+    Effect.sync(() => makeClient(account, login)),
+    retireClient,
+  ).pipe(Effect.tap((client) => connectClient(client, account)));
+
 export const closeClient = (client: WarmClient): Effect.Effect<void> =>
   Effect.suspend(() =>
     beginRetirement(client)
@@ -122,7 +133,7 @@ export const closeClient = (client: WarmClient): Effect.Effect<void> =>
 // signals that fiber. Effect 4 removed `Effect.disconnect`, which did this.
 // The fiber starts at once, as in Effect 3, so work is under way before a
 // caller can retire its client.
-const disconnect = <A, E, R>(
+export const disconnect = <A, E, R>(
   self: Effect.Effect<A, E, R>,
 ): Effect.Effect<A, E, R> =>
   Effect.uninterruptibleMask((restore) =>
