@@ -1,4 +1,4 @@
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Ref } from 'effect';
 import type { ImapFlow } from 'imapflow';
 import { hasMail, mailAccount } from '../../../shared/accounts/account';
 import { AccountConfig } from '../../../shared/accounts/config';
@@ -40,6 +40,7 @@ import {
   connectClient,
   type ImapLogin,
   makeClient,
+  openConnection,
   retireClient,
   type WarmClient,
   withClientSearchDeadline,
@@ -85,10 +86,30 @@ const makeConnections = Effect.gen(function* () {
   } as const;
   const getMailAccount = (email: string) =>
     config.getAccount(email).pipe(Effect.flatMap(mailAccount));
+  // One login per account and command, so the connections a search adds
+  // reuse it instead of trading the Microsoft refresh token again.
+  const logins = yield* Ref.make<
+    ReadonlyMap<string, Effect.Effect<ImapLogin, MailError>>
+  >(new Map());
+  const loginFor = (email: string) =>
+    Effect.gen(function* () {
+      const created = yield* Effect.cached(
+        getMailAccount(email).pipe(
+          Effect.flatMap((account) => imapLoginFor(account, credentials)),
+        ),
+      );
+      const login = yield* Ref.modify(logins, (map) => {
+        const existing = map.get(email);
+        return existing === undefined
+          ? [created, new Map(map).set(email, created)]
+          : [existing, map];
+      });
+      return yield* login;
+    });
   const { clientFor, closeAll } = yield* makeWarmClientCache((email: string) =>
     Effect.gen(function* () {
       const account = yield* getMailAccount(email);
-      const login = yield* imapLoginFor(account, credentials);
+      const login = yield* loginFor(email);
       const client = makeClient(account, login);
       yield* connectClient(client, account);
       return client;
@@ -98,22 +119,29 @@ const makeConnections = Effect.gen(function* () {
     Effect.gen(function* () {
       const account = yield* getMailAccount(email);
       const client = yield* clientFor(email);
+      const login = yield* loginFor(email);
       return yield* searchMailboxes(
         client,
         options,
         skipsUnsubscribed(account),
+        openConnection(account, login),
       );
     });
   const searchMailboxWithinDeadline = (email: string, options: SearchOptions) =>
     Effect.gen(function* () {
       const account = yield* getMailAccount(email);
-      const login = yield* imapLoginFor(account, credentials);
+      const login = yield* loginFor(email);
       return yield* searchWithDedicatedClient(
         email,
         () => makeClient(account, login),
         (candidate) => connectClient(candidate, account),
         (candidate) =>
-          searchMailboxes(candidate, options, skipsUnsubscribed(account)),
+          searchMailboxes(
+            candidate,
+            options,
+            skipsUnsubscribed(account),
+            openConnection(account, login),
+          ),
       );
     });
   const withClient = <A>(

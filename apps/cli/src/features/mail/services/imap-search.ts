@@ -1,6 +1,6 @@
-import { Effect, Stream } from 'effect';
+import { Deferred, Effect, Option, type Scope, Stream } from 'effect';
 import type { FetchMessageObject, FetchQueryObject, ImapFlow } from 'imapflow';
-import { ImapError } from '../errors/errors';
+import { ImapError, type MailError } from '../errors/errors';
 import type { SearchHit, SearchOptions } from '../schemas/mail';
 import { imapError, listMailboxes } from './imap-ops';
 import { buildSearchQuery } from './imap-query';
@@ -186,17 +186,88 @@ const foldersForSearch = (
         selectSearchFolders(folders, options, skipUnsubscribed),
       );
 
+// Opens another connection to the same account, closed with the scope.
+export type OpenConnection = Effect.Effect<ImapFlow, MailError, Scope.Scope>;
+
+// IMAP searches one selected folder at a time per connection, and each folder
+// costs a SELECT and a SEARCH round trip. An account with dozens of folders
+// therefore opens a few more connections and spreads the folders over them.
+// Logging in takes about as long as five folders, so a connection is added
+// only for each further five folders.
+const foldersPerConnection = 5;
+const maxExtraConnections = 3;
+
+const extraConnectionCount = (folderCount: number): number =>
+  Math.min(
+    maxExtraConnections,
+    Math.floor((folderCount - 1) / foldersPerConnection),
+  );
+
+// Each connection takes the next folder until none are left. Extra
+// connections are a speed-up only: one that fails to open, or is still
+// opening when the folders run out, searches nothing.
+const searchFolders = (
+  client: ImapFlow,
+  folders: ReadonlyArray<string>,
+  options: SearchOptions,
+  openConnection: OpenConnection,
+) =>
+  Effect.gen(function* () {
+    const pending = [...folders];
+    const exhausted = yield* Deferred.make<void>();
+    const nextFolder = Effect.sync(() => pending.shift());
+    const drain = (connection: ImapFlow) =>
+      Effect.gen(function* () {
+        const found: Array<ReadonlyArray<MailboxSearchHit>> = [];
+        for (
+          let folder = yield* nextFolder;
+          folder !== undefined;
+          folder = yield* nextFolder
+        ) {
+          found.push(yield* searchOneFolder(connection, folder, options));
+        }
+        yield* Deferred.succeed(exhausted, undefined);
+        return found.flat();
+      });
+    const extra = Effect.race(
+      Effect.option(openConnection),
+      Deferred.await(exhausted).pipe(Effect.as(Option.none<ImapFlow>())),
+    ).pipe(
+      Effect.flatMap(
+        Option.match({
+          onNone: () => Effect.succeed<ReadonlyArray<MailboxSearchHit>>([]),
+          onSome: drain,
+        }),
+      ),
+    );
+    const results = yield* Effect.all(
+      [
+        drain(client),
+        ...Array.from(
+          { length: extraConnectionCount(folders.length) },
+          () => extra,
+        ),
+      ],
+      { concurrency: 'unbounded' },
+    );
+    return results.flat();
+  }).pipe(Effect.scoped);
+
 export const searchMailboxes = (
   client: ImapFlow,
   options: SearchOptions,
   skipUnsubscribed: boolean,
+  openConnection: OpenConnection,
 ) =>
   Effect.gen(function* () {
     const folders = yield* foldersForSearch(client, options, skipUnsubscribed);
-    const matches = yield* Effect.forEach(folders, (folder) =>
-      searchOneFolder(client, folder, options),
+    const matches = yield* searchFolders(
+      client,
+      folders,
+      options,
+      openConnection,
     );
-    const sorted = matches.flat().sort(newestFirst);
+    const sorted = matches.toSorted(newestFirst);
     const candidates =
       options.scope === 'folder'
         ? sorted
