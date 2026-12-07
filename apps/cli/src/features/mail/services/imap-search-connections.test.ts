@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { Effect } from 'effect';
+import { Effect, Fiber } from 'effect';
 import type { ImapFlow } from 'imapflow';
 import { ImapError } from '../errors/errors';
 import { type OpenConnection, searchMailboxes } from './imap-search';
@@ -127,5 +127,40 @@ describe('searchMailboxes over several connections', () => {
     );
     expect(error).toMatchObject({ _tag: 'ImapError' });
     expect(error.message).toEndWith('failed: the server rejected the search.');
+  });
+
+  it('closes an extra connection that waits for a mailbox when the search is interrupted', async () => {
+    let extra: { closes: number } | undefined;
+    const waitingConnection: OpenConnection = Effect.sync(() => {
+      const client = fakeClient(folders, messages, []);
+      const state = { closes: 0 };
+      extra = state;
+      let reject: (error: Error) => void = () => undefined;
+      client.getMailboxLock = (() =>
+        new Promise((_resolve, rejectLock) => {
+          reject = rejectLock;
+        })) as ImapFlow['getMailboxLock'];
+      client.close = () => {
+        state.closes += 1;
+        reject(new Error('connection closed'));
+      };
+      return client;
+    });
+    const program = Effect.gen(function* () {
+      const search = yield* Effect.forkChild(
+        searchMailboxes(
+          fakeClient(folders, messages, []),
+          options,
+          false,
+          waitingConnection,
+        ),
+      );
+      // Let the first connection search every other folder.
+      yield* Effect.yieldNow;
+      yield* Effect.sleep('10 millis');
+      yield* Fiber.interrupt(search);
+    });
+    await Effect.runPromise(program);
+    expect(extra?.closes).toBe(1);
   });
 });

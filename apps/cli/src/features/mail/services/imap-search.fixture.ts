@@ -46,6 +46,10 @@ export const fakeClient = (
 ): ImapFlow => {
   let selectedFolder = '';
   return {
+    usable: true,
+    close: () => {
+      events.push('close');
+    },
     list: () => {
       events.push('list');
       return Promise.resolve([...folders]);

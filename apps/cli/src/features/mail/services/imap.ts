@@ -70,9 +70,10 @@ export const searchWithDedicatedClient = <Client extends WarmClient, Result>(
   );
 };
 
-// One authenticated connection per account, so a command that touches an
-// account several times (such as a reply draft that reads its source first)
-// logs in once. The scope finalizer closes them.
+// One cached connection per account, so a command that touches an account
+// several times (such as a reply draft that reads its source first) logs in
+// once. A search may open more for its own use. The scope finalizer closes
+// the cached ones.
 const makeConnections = Effect.gen(function* () {
   const config = yield* AccountConfig;
   const secrets = yield* Secrets;

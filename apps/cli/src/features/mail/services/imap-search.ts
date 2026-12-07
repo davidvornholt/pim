@@ -2,6 +2,7 @@ import { Deferred, Effect, Option, type Scope, Stream } from 'effect';
 import type { FetchMessageObject, FetchQueryObject, ImapFlow } from 'imapflow';
 import { ImapError, type MailError } from '../errors/errors';
 import type { SearchHit, SearchOptions } from '../schemas/mail';
+import { disconnect, retireClient } from './imap-client';
 import { imapError, listMailboxes } from './imap-ops';
 import { buildSearchQuery } from './imap-query';
 import { uidSets } from './imap-uid-sets';
@@ -205,7 +206,8 @@ const extraConnectionCount = (folderCount: number): number =>
 
 // Each connection takes the next folder until none are left. Extra
 // connections are a speed-up only: one that fails to open, or is still
-// opening when the folders run out, searches nothing.
+// opening when the folders run out, searches nothing. Hits keep the folders'
+// order, so which copy of a message survives doesn't depend on timing.
 const searchFolders = (
   client: ImapFlow,
   folders: ReadonlyArray<string>,
@@ -213,34 +215,43 @@ const searchFolders = (
   openConnection: OpenConnection,
 ) =>
   Effect.gen(function* () {
-    const pending = [...folders];
+    const pending = folders.map((folder, index) => ({ folder, index }));
+    const found: Array<ReadonlyArray<MailboxSearchHit>> = [];
     const exhausted = yield* Deferred.make<void>();
     const nextFolder = Effect.sync(() => pending.shift());
     const drain = (connection: ImapFlow) =>
       Effect.gen(function* () {
-        const found: Array<ReadonlyArray<MailboxSearchHit>> = [];
         for (
-          let folder = yield* nextFolder;
-          folder !== undefined;
-          folder = yield* nextFolder
+          let next = yield* nextFolder;
+          next !== undefined;
+          next = yield* nextFolder
         ) {
-          found.push(yield* searchOneFolder(connection, folder, options));
+          found[next.index] = yield* searchOneFolder(
+            connection,
+            next.folder,
+            options,
+          );
         }
         yield* Deferred.succeed(exhausted, undefined);
-        return found.flat();
       });
+    // Waiting for a mailbox lock can't be interrupted, so an interrupted
+    // search, such as one past the account deadline, closes the extra
+    // connection to end its wait, as the deadline does for the first one.
     const extra = Effect.race(
       Effect.option(openConnection),
       Deferred.await(exhausted).pipe(Effect.as(Option.none<ImapFlow>())),
     ).pipe(
       Effect.flatMap(
         Option.match({
-          onNone: () => Effect.succeed<ReadonlyArray<MailboxSearchHit>>([]),
-          onSome: drain,
+          onNone: () => Effect.void,
+          onSome: (connection) =>
+            disconnect(drain(connection)).pipe(
+              Effect.ensuring(retireClient(connection)),
+            ),
         }),
       ),
     );
-    const results = yield* Effect.all(
+    yield* Effect.all(
       [
         drain(client),
         ...Array.from(
@@ -248,9 +259,9 @@ const searchFolders = (
           () => extra,
         ),
       ],
-      { concurrency: 'unbounded' },
+      { concurrency: 'unbounded', discard: true },
     );
-    return results.flat();
+    return found.flat();
   }).pipe(Effect.scoped);
 
 export const searchMailboxes = (

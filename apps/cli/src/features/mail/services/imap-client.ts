@@ -133,7 +133,7 @@ export const closeClient = (client: WarmClient): Effect.Effect<void> =>
 // signals that fiber. Effect 4 removed `Effect.disconnect`, which did this.
 // The fiber starts at once, as in Effect 3, so work is under way before a
 // caller can retire its client.
-const disconnect = <A, E, R>(
+export const disconnect = <A, E, R>(
   self: Effect.Effect<A, E, R>,
 ): Effect.Effect<A, E, R> =>
   Effect.uninterruptibleMask((restore) =>
