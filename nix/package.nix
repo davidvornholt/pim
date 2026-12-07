@@ -33,7 +33,7 @@ stdenvNoCC.mkDerivation {
     export HOME=$TMPDIR
     cp -r --no-preserve=mode ${nodeModules}/. .
     cd apps/cli
-    bun build --compile src/app/cli.ts --outfile dist/pim
+    bun run build
     runHook postBuild
   '';
   installPhase = ''
