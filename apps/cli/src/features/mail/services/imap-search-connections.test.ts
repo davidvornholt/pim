@@ -128,8 +128,10 @@ describe('searchMailboxes over several connections', () => {
     expect(error).toMatchObject({ _tag: 'ImapError' });
     expect(error.message).toEndWith('failed: the server rejected the search.');
   });
+});
 
-  it('closes an extra connection that waits for a mailbox when the search is interrupted', async () => {
+describe('searchMailboxes when interrupted', () => {
+  it('closes an extra connection that waits for a mailbox', async () => {
     let extra: { closes: number } | undefined;
     const waitingConnection: OpenConnection = Effect.sync(() => {
       const client = fakeClient(folders, messages, []);
