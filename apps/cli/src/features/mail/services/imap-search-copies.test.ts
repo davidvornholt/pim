@@ -2,7 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { Effect } from 'effect';
 import type { FetchMessageObject } from 'imapflow';
 import { searchMailboxes } from './imap-search';
-import { fakeClient, listedFolder, message } from './imap-search.fixture';
+import {
+  fakeClient,
+  listedFolder,
+  message,
+  noExtraConnection,
+} from './imap-search.fixture';
 
 describe('searchMailboxes with identical headers', () => {
   const searchInboxAndArchive = (
@@ -24,6 +29,7 @@ describe('searchMailboxes with identical headers', () => {
         ),
         { scope: 'all', query: 'invoice', limit: 20 },
         false,
+        noExtraConnection,
       ),
     );
   const sentAt = '2026-11-14T12:00:00Z';
@@ -91,6 +97,7 @@ describe('searchMailboxes with a reused Message-ID', () => {
         client,
         { scope: 'all', query: 'invoice', limit: 20 },
         false,
+        noExtraConnection,
       ),
     );
 

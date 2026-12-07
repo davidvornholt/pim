@@ -1,9 +1,11 @@
+import { Effect } from 'effect';
 import type {
   FetchMessageObject,
   FetchQueryObject,
   ImapFlow,
   ListResponse,
 } from 'imapflow';
+import type { OpenConnection } from './imap-search';
 
 type MailboxMessages = ReadonlyMap<string, ReadonlyArray<FetchMessageObject>>;
 
@@ -44,6 +46,10 @@ export const fakeClient = (
 ): ImapFlow => {
   let selectedFolder = '';
   return {
+    usable: true,
+    close: () => {
+      events.push('close');
+    },
     list: () => {
       events.push('list');
       return Promise.resolve([...folders]);
@@ -105,3 +111,8 @@ export const message = (
     from: [{ address: from }],
   },
 });
+
+// For searches that must not open another connection.
+export const noExtraConnection: OpenConnection = Effect.die(
+  'the search opened an extra connection',
+);

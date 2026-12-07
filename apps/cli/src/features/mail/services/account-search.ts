@@ -45,8 +45,6 @@ type SearchAccountsInput = {
   readonly searchMailboxWithinDeadline: SearchMailbox;
 };
 
-const searchConcurrency = 5;
-
 const newestFirst = (left: AccountSearchHit, right: AccountSearchHit): number =>
   right.receivedAt.localeCompare(left.receivedAt) ||
   left.account.localeCompare(right.account) ||
@@ -98,7 +96,7 @@ export const searchAllAccounts = (
             }),
           }),
         ),
-      { concurrency: searchConcurrency },
+      { concurrency: 'unbounded' },
     );
     const successes = outcomes.filter((outcome) => outcome._tag === 'success');
     if (successes.length === 0) {

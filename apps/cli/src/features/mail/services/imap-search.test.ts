@@ -2,7 +2,12 @@ import { describe, expect, it } from 'bun:test';
 import { Effect } from 'effect';
 import type { ImapFlow, ListResponse } from 'imapflow';
 import { searchMailboxes } from './imap-search';
-import { fakeClient, listedFolder, message } from './imap-search.fixture';
+import {
+  fakeClient,
+  listedFolder,
+  message,
+  noExtraConnection,
+} from './imap-search.fixture';
 
 const oldUid = 3;
 const oldestUid = 4;
@@ -27,6 +32,7 @@ describe('searchMailboxes in one folder', () => {
           limit: 20,
         },
         false,
+        noExtraConnection,
       ),
     );
     expect(hits).toHaveLength(1);
@@ -65,6 +71,7 @@ describe('searchMailboxes in one folder', () => {
         client,
         { scope: 'folder', folder: 'INBOX', limit: 2 },
         false,
+        noExtraConnection,
       ),
     );
     expect(hits.map(({ hit: { uid, subject } }) => ({ uid, subject }))).toEqual(
@@ -108,7 +115,12 @@ describe('searchMailboxes across folders', () => {
       events,
     );
     const hits = await Effect.runPromise(
-      searchMailboxes(client, { scope: 'all', query: 'mail', limit: 2 }, false),
+      searchMailboxes(
+        client,
+        { scope: 'all', query: 'mail', limit: 2 },
+        false,
+        noExtraConnection,
+      ),
     );
     expect(hits.map(({ hit: { folder, uid } }) => ({ folder, uid }))).toEqual([
       { folder: 'Archive', uid: 2 },
@@ -161,6 +173,7 @@ describe('searchMailboxes across folders', () => {
         client,
         { scope: 'all', query: 'mail', limit: 20 },
         false,
+        noExtraConnection,
       ),
     );
 
@@ -197,6 +210,7 @@ describe('searchMailboxes when the server rejects the search', () => {
               limit: 20,
             },
             false,
+            noExtraConnection,
           ),
         ),
       );
@@ -224,6 +238,7 @@ describe('searchMailboxes when the server rejects the search', () => {
             limit: 20,
           },
           false,
+          noExtraConnection,
         ),
       ),
     );
@@ -245,6 +260,7 @@ describe('searchMailboxes when the server rejects the search', () => {
           client,
           { scope: 'all', query: 'André', limit: 20 },
           false,
+          noExtraConnection,
         ),
       ),
     );

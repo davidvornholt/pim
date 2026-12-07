@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "bun build --compile src/app/cli.ts --outfile dist/pim",
+    "build": "bun build --compile --bytecode --format esm src/app/cli.ts --outfile dist/pim",
     "check-types": "tsc --noEmit",
     "test": "bun test",
     "install:user": "bun run build && bun scripts/install.ts"
