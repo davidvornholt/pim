@@ -62,7 +62,3 @@ Operational scripts belong in the owning workspace's `package.json`. Root script
 Use Effect extensively wherever it makes sense, because it helps agents write more robust code. In an Effect v4 workspace, follow the agent guide shipped at `node_modules/effect/AGENTS.md`, because v4's API differs from the v3 most models learned.
 
 ## Project-specific rules
-
-This is a canonical file from the standards repository. Project-specific rules belong in `AGENTS.local.md`.
-
-@AGENTS.local.md
