@@ -15,7 +15,10 @@ export const makeInfomaniak = (fetch: InfomaniakFetch) =>
   Effect.gen(function* () {
     const secrets = yield* Secrets;
     const clientWith = (account: MailAccount, token: string) =>
-      makeInfomaniakClient({ account: account.email, token }, fetch);
+      makeInfomaniakClient(
+        { account: account.email, mailbox: account.mail.user, token },
+        fetch,
+      );
     return Infomaniak.of({
       clientWith,
       client: (account) =>

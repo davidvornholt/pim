@@ -146,7 +146,11 @@ const rejected = () =>
 // requests about the mailbox and applies them as Infomaniak would.
 const fakeApi = (
   state: MailboxState,
-  login = { account: 'me@example.com', token: 'token' },
+  login = {
+    account: 'me@example.com',
+    mailbox: 'me@example.com',
+    token: 'token',
+  },
 ) => {
   const sent: Array<string> = [];
   const fetch: InfomaniakFetch = (url, init) => {
@@ -270,7 +274,11 @@ describe('Infomaniak rules', () => {
   it('asks for a new token when Infomaniak rejects it', async () => {
     const { client } = fakeApi(
       { useScripts: false, rules: [], scripts: [] },
-      { account: 'me@example.com', token: 'revoked' },
+      {
+        account: 'me@example.com',
+        mailbox: 'me@example.com',
+        token: 'revoked',
+      },
     );
 
     expect((await failureOf(listRules(client))).message).toBe(
@@ -281,12 +289,35 @@ describe('Infomaniak rules', () => {
   it("says so when the token's user cannot open the mailbox", async () => {
     const { client } = fakeApi(
       { useScripts: false, rules: [], scripts: [] },
-      { account: 'someone@example.com', token: 'token' },
+      {
+        account: 'someone@example.com',
+        mailbox: 'someone@example.com',
+        token: 'token',
+      },
     );
 
     expect((await failureOf(listRules(client))).message).toStartWith(
-      'The Infomaniak user of the API token stored for someone@example.com has no access to that mailbox',
+      'The Infomaniak user of the API token stored for someone@example.com has no access to the mailbox someone@example.com',
     );
+  });
+
+  it("finds the mailbox by the account's mail user, not its name in pim", async () => {
+    const { client, sent } = fakeApi(
+      { useScripts: false, rules: [googleRule], scripts: [] },
+      {
+        account: 'other@example.com',
+        mailbox: 'me@example.com',
+        token: 'token',
+      },
+    );
+
+    await run(deleteRule(client, 'Google'));
+
+    expect(sent).toEqual([
+      'GET /auth/filters',
+      'DELETE /auth/filters name=Google',
+      'GET /auth/filters',
+    ]);
   });
 });
 

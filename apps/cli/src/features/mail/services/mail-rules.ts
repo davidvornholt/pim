@@ -27,7 +27,7 @@ const makeMailRules = Effect.gen(function* () {
         .pipe(Effect.flatMap(mailAccount));
       if (!isInfomaniak(account.mail)) {
         return yield* new InfomaniakError({
-          message: `${account.email} is not an Infomaniak mailbox, and only Infomaniak mailboxes have rules. Other mail servers filter with Sieve scripts: use "pim mail sieve"`,
+          message: `${account.email} is not an Infomaniak mailbox, and only Infomaniak mailboxes have rules. On a mail server with ManageSieve, use "pim mail sieve" for its filters`,
         });
       }
       return yield* use(yield* infomaniak.client(account));

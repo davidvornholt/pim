@@ -55,7 +55,13 @@ export type InfomaniakClient = {
   ) => Effect.Effect<unknown, InfomaniakError>;
 };
 
-type Login = { readonly account: string; readonly token: string };
+// account names the pim account in messages and the keyring; mailbox is the
+// address the API knows the mailbox by, the account's mail user.
+type Login = {
+  readonly account: string;
+  readonly mailbox: string;
+  readonly token: string;
+};
 
 // Every answer wraps its payload in data, or describes an error.
 const Envelope = Schema.Struct({
@@ -202,12 +208,12 @@ const findMailbox = (login: Login, fetch: InfomaniakFetch) =>
     Effect.flatMap((accesses) => {
       const found = accesses.find(
         ({ mailbox }) =>
-          mailbox.email.toLowerCase() === login.account.toLowerCase(),
+          mailbox.email.toLowerCase() === login.mailbox.toLowerCase(),
       );
       return found === undefined
         ? Effect.fail(
             failure(
-              `The Infomaniak user of the API token stored for ${login.account} has no access to that mailbox. Ask the user to create the token as the Infomaniak user who has the mailbox in the webmail, and run: ${loginCommand('infomaniak', login.account)}`,
+              `The Infomaniak user of the API token stored for ${login.account} has no access to the mailbox ${login.mailbox}. Ask the user to create the token as the Infomaniak user who has the mailbox in the webmail, and run: ${loginCommand('infomaniak', login.account)}`,
             ),
           )
         : Effect.succeed(

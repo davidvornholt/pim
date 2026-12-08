@@ -31,7 +31,11 @@ const mailboxes =
 
 // Logs in with `token` against a fake Infomaniak API that answers with
 // `status`, and records the requests and what the keyring stored.
-const runLogin = async (token: string, status: number) => {
+const runLogin = async (
+  token: string,
+  status: number,
+  login: Account = account,
+) => {
   const prompts: Array<string> = [];
   const requests: Array<string> = [];
   const stored: Array<string> = [];
@@ -45,7 +49,11 @@ const runLogin = async (token: string, status: number) => {
   const infomaniak = {
     clientWith: (mailAccount: MailAccount, apiToken: string) =>
       makeInfomaniakClient(
-        { account: mailAccount.email, token: apiToken },
+        {
+          account: mailAccount.email,
+          mailbox: mailAccount.mail.user,
+          token: apiToken,
+        },
         fetch,
       ),
   } as unknown as typeof Infomaniak.Service;
@@ -57,7 +65,7 @@ const runLogin = async (token: string, status: number) => {
   } as unknown as typeof Secrets.Service;
   const unused = {};
   const succeeded = await Effect.runPromise(
-    loginAccounts(loginSteps([account], 'infomaniak'), (question) =>
+    loginAccounts(loginSteps([login], 'infomaniak'), (question) =>
       Effect.sync(() => {
         prompts.push(question);
         return { _tag: 'entered', value: token } as const;
@@ -91,6 +99,20 @@ describe('loginAccounts for the Infomaniak API token', () => {
     ]);
     expect(result.stored).toEqual(['infomaniak:me@ik.me api-token']);
     expect(result.succeeded).toBeTrue();
+  });
+
+  it("finds the mailbox by the mail user and stores the token under the account's name", async () => {
+    const alias: Account = {
+      ...account,
+      email: 'alias@example.com',
+      mail: { ...(account as MailAccount).mail, user: 'me@ik.me' },
+    };
+    const result = await runLogin('api-token', 200, alias);
+
+    expect(result.requests[1]).toBe(
+      'Bearer api-token /1/mail_hostings/7/mailboxes/me/auth/filters',
+    );
+    expect(result.stored).toEqual(['infomaniak:alias@example.com api-token']);
   });
 
   it('does not store a token Infomaniak rejects', async () => {

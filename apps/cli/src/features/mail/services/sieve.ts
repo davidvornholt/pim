@@ -20,8 +20,6 @@ const makeSieve = Effect.gen(function* () {
   const config = yield* AccountConfig;
   const secrets = yield* Secrets;
   const infomaniak = yield* Infomaniak;
-  // Infomaniak's mail host has no ManageSieve, so its scripts go through
-  // Infomaniak's API.
   const withSession = <A>(
     email: string,
     use: (session: SieveSession) => Effect.Effect<A, SieveError>,
