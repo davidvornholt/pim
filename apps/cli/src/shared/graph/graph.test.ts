@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { Effect, Result } from 'effect';
+import { Effect, Option, Result } from 'effect';
 import type { Account } from '../accounts/account';
 import { type CredentialKind, Secrets } from '../accounts/secrets';
 import { MissingCredentialsError, OAuthError } from '../errors/accounts';
@@ -21,6 +21,7 @@ const graphWith = (options: {
   readonly stored?: string;
   readonly rotated: string;
   readonly status?: number;
+  readonly expiresInSeconds?: number;
 }) => {
   const keyring = new Map<string, string>(
     options.stored === undefined
@@ -42,12 +43,26 @@ const graphWith = (options: {
       Effect.sync(() => {
         keyring.set(`${kind}:${email}`, credential);
       }),
+    getCachedToken: (kind: CredentialKind, email: string) =>
+      Effect.sync(() =>
+        Option.fromNullishOr(keyring.get(`${kind}-access-token:${email}`)),
+      ),
+    setCachedToken: (kind: CredentialKind, email: string, cached: string) =>
+      Effect.sync(() => {
+        keyring.set(`${kind}-access-token:${email}`, cached);
+      }),
   });
   const microsoft = {
     refresh: (app: MicrosoftApp, _email: string, refreshToken: string) =>
       Effect.sync(() => {
         refreshed.push(`${app.credential} ${app.clientId} ${refreshToken}`);
-        return { accessToken: 'access', refreshToken: options.rotated };
+        return {
+          accessToken: 'access',
+          refreshToken: options.rotated,
+          ...(options.expiresInSeconds === undefined
+            ? {}
+            : { expiresInSeconds: options.expiresInSeconds }),
+        };
       }),
   } as unknown as typeof MicrosoftAuth.Service;
   const fetch: GraphFetch = (_url, init) => {
@@ -87,6 +102,38 @@ describe('Graph', () => {
     expect(graph.refreshed).toEqual([`graph ${pimClientId} stored`]);
     expect(graph.authorized).toEqual(['Bearer access']);
     expect(graph.keyring.get('graph:me@example.com')).toBe('rotated');
+  });
+
+  it('reuses the access token in the next command', async () => {
+    const graph = graphWith({
+      stored: 'stored',
+      rotated: 'stored',
+      expiresInSeconds: 3600,
+    });
+
+    await graph.provide(clientFor(account));
+    const result = await graph.provide(clientFor(account));
+
+    expect(Result.isSuccess(result)).toBe(true);
+    expect(graph.refreshed).toEqual([`graph ${pimClientId} stored`]);
+    expect(graph.authorized).toEqual(['Bearer access', 'Bearer access']);
+  });
+
+  it('trades again in the next command after Graph rejected the access token', async () => {
+    const graph = graphWith({
+      stored: 'stored',
+      rotated: 'stored',
+      status: 401,
+      expiresInSeconds: 3600,
+    });
+
+    await graph.provide(clientFor(account));
+    await graph.provide(clientFor(account));
+
+    expect(graph.refreshed).toEqual([
+      `graph ${pimClientId} stored`,
+      `graph ${pimClientId} stored`,
+    ]);
   });
 
   it('refreshes with the client-id of the account', async () => {

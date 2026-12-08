@@ -1,5 +1,5 @@
 import { Entry } from '@napi-rs/keyring';
-import { Context, Effect, Layer } from 'effect';
+import { Context, Effect, Layer, Option } from 'effect';
 import { KeyringError, MissingCredentialsError } from '../errors/accounts';
 import { keyringService } from './account';
 
@@ -13,6 +13,12 @@ export type CredentialKind = 'mail' | 'dav' | 'graph' | 'infomaniak';
 // Each credential lives in the keyring under <kind>:<email>.
 const entry = (kind: CredentialKind, account: string): Entry =>
   new Entry(keyringService, `${kind}:${account}`);
+
+// The last access token traded for a Microsoft sign-in, under
+// <kind>-access-token:<email>. Only a cache: a command that can't read or
+// write it trades the refresh token instead.
+const cachedTokenEntry = (kind: CredentialKind, account: string): Entry =>
+  new Entry(keyringService, `${kind}-access-token:${account}`);
 
 export const loginCommand = (kind: CredentialKind, account: string): string =>
   `pim login --account ${account} --only ${kind}`;
@@ -29,6 +35,15 @@ export class Secrets extends Context.Service<
       account: string,
       credential: string,
     ) => Effect.Effect<void, KeyringError>;
+    readonly getCachedToken: (
+      kind: CredentialKind,
+      account: string,
+    ) => Effect.Effect<Option.Option<string>>;
+    readonly setCachedToken: (
+      kind: CredentialKind,
+      account: string,
+      cached: string,
+    ) => Effect.Effect<void>;
   }
 >()('shared/Secrets') {
   static readonly layer = Layer.succeed(
@@ -70,6 +85,15 @@ export class Secrets extends Context.Service<
               message: `keyring write failed for ${kind}:${account}: ${String(cause)}`,
             }),
         }),
+      getCachedToken: (kind: CredentialKind, account: string) =>
+        Effect.try(() => cachedTokenEntry(kind, account).getPassword()).pipe(
+          Effect.map(Option.fromNullishOr),
+          Effect.orElseSucceed(() => Option.none()),
+        ),
+      setCachedToken: (kind: CredentialKind, account: string, cached: string) =>
+        Effect.try(() => {
+          cachedTokenEntry(kind, account).setPassword(cached);
+        }).pipe(Effect.ignore),
     }),
   );
 }

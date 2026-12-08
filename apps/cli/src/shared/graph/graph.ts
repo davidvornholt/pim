@@ -7,7 +7,8 @@ import type {
   OAuthError,
 } from '../errors/accounts';
 import { GraphNotConfiguredError } from '../errors/graph';
-import { freshAccessToken, MicrosoftAuth } from '../microsoft/auth';
+import { freshAccessToken } from '../microsoft/access-token';
+import { MicrosoftAuth } from '../microsoft/auth';
 import { graphApp } from './app';
 import { type GraphClient, type GraphFetch, makeGraphClient } from './client';
 
@@ -28,6 +29,8 @@ export const graphSettings = (
       )
     : Effect.succeed(account.graph);
 
+const unauthorized = 401;
+
 export const makeGraph = (fetch: GraphFetch) =>
   Effect.gen(function* () {
     const secrets = yield* Secrets;
@@ -40,13 +43,33 @@ export const makeGraph = (fetch: GraphFetch) =>
         Effect.gen(function* () {
           const app = graphApp((yield* graphSettings(account)).clientId);
           const stored = yield* secrets.getCredential('graph', account.email);
-          const accessToken = yield* freshAccessToken(stored, {
+          const accessToken = yield* freshAccessToken(stored, app, {
             refresh: (refreshToken) =>
               microsoft.refresh(app, account.email, refreshToken),
             store: (refreshToken) =>
               secrets.setCredential('graph', account.email, refreshToken),
+            cache: {
+              read: secrets.getCachedToken('graph', account.email),
+              write: (cached) =>
+                secrets.setCachedToken('graph', account.email, cached),
+            },
           });
-          return clientWith(account, accessToken);
+          // A 401 may refuse the cached access token, such as one a wrong
+          // clock took for unexpired, so the next command trades the refresh
+          // token again.
+          const forgettingRejectedToken: GraphFetch = async (url, init) => {
+            const response = await fetch(url, init);
+            if (response.status === unauthorized) {
+              await Effect.runPromise(
+                secrets.setCachedToken('graph', account.email, ''),
+              );
+            }
+            return response;
+          };
+          return makeGraphClient(
+            { account: account.email, accessToken },
+            forgettingRejectedToken,
+          );
         }),
     });
   });

@@ -40,7 +40,7 @@ Infomaniak's mail server has no ManageSieve, so pim reads and changes the filter
 
 ### Outlook and Microsoft 365
 
-Microsoft does not accept passwords over IMAP, so these accounts need `mail = { host = "outlook.office365.com", auth = "microsoft" }`. `pim login` then shows a code to enter at Microsoft's sign-in page in any browser and stores the resulting refresh token instead of a password. Each command trades it for a short-lived access token, and a sign-in lasts until Microsoft revokes it or it goes 90 days unused.
+Microsoft does not accept passwords over IMAP, so these accounts need `mail = { host = "outlook.office365.com", auth = "microsoft" }`. `pim login` then shows a code to enter at Microsoft's sign-in page in any browser and stores the resulting refresh token instead of a password. Commands trade it for an access token that lasts about an hour and reuse that token while it has more than five minutes left, and a sign-in lasts until Microsoft revokes it or it goes 90 days without a trade.
 
 For mail, pim uses Mozilla Thunderbird's public app ID, so Microsoft's consent screen asks you to allow Thunderbird. Work or school tenants can block IMAP, device code sign-in, or apps that an administrator has not approved; in that case, ask the administrator.
 

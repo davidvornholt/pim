@@ -1,6 +1,10 @@
 import { Context, Effect, Layer, Ref } from 'effect';
 import type { ImapFlow } from 'imapflow';
-import { hasMail, mailAccount } from '../../../shared/accounts/account';
+import {
+  hasMail,
+  type MailAccount,
+  mailAccount,
+} from '../../../shared/accounts/account';
 import { AccountConfig } from '../../../shared/accounts/config';
 import { Secrets } from '../../../shared/accounts/secrets';
 import { MicrosoftAuth } from '../../../shared/microsoft/auth';
@@ -84,6 +88,10 @@ const makeConnections = Effect.gen(function* () {
       secrets.setCredential('mail', email, credential),
     refresh: (email: string, refreshToken: string) =>
       microsoft.refresh(imapApp, email, refreshToken),
+    cache: (email: string) => ({
+      read: secrets.getCachedToken('mail', email),
+      write: (cached: string) => secrets.setCachedToken('mail', email, cached),
+    }),
   } as const;
   const getMailAccount = (email: string) =>
     config.getAccount(email).pipe(Effect.flatMap(mailAccount));
@@ -107,12 +115,27 @@ const makeConnections = Effect.gen(function* () {
       });
       return yield* login;
     });
+  // A failed connection may have been refused the cached access token, such
+  // as one a wrong clock took for unexpired, so the next command trades the
+  // refresh token again.
+  const forgetCachedToken = (account: MailAccount) =>
+    account.mail.auth === 'microsoft'
+      ? secrets.setCachedToken('mail', account.email, '')
+      : Effect.void;
+  const connect = (client: ImapFlow, account: MailAccount) =>
+    connectClient(client, account).pipe(
+      Effect.tapError(() => forgetCachedToken(account)),
+    );
+  const extraConnection = (account: MailAccount, login: ImapLogin) =>
+    openConnection(account, login).pipe(
+      Effect.tapError(() => forgetCachedToken(account)),
+    );
   const { clientFor, closeAll } = yield* makeWarmClientCache((email: string) =>
     Effect.gen(function* () {
       const account = yield* getMailAccount(email);
       const login = yield* loginFor(email);
       const client = makeClient(account, login);
-      yield* connectClient(client, account);
+      yield* connect(client, account);
       return client;
     }),
   );
@@ -125,7 +148,7 @@ const makeConnections = Effect.gen(function* () {
         client,
         options,
         skipsUnsubscribed(account),
-        openConnection(account, login),
+        extraConnection(account, login),
       );
     });
   const searchMailboxWithinDeadline = (email: string, options: SearchOptions) =>
@@ -135,13 +158,13 @@ const makeConnections = Effect.gen(function* () {
       return yield* searchWithDedicatedClient(
         email,
         () => makeClient(account, login),
-        (candidate) => connectClient(candidate, account),
+        (candidate) => connect(candidate, account),
         (candidate) =>
           searchMailboxes(
             candidate,
             options,
             skipsUnsubscribed(account),
-            openConnection(account, login),
+            extraConnection(account, login),
           ),
       );
     });
@@ -160,7 +183,7 @@ const makeConnections = Effect.gen(function* () {
   } as const;
 });
 
-const makeImap = Effect.gen(function* () {
+export const makeImap = Effect.gen(function* () {
   const {
     config,
     getMailAccount,

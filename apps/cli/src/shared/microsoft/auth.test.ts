@@ -2,9 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { Effect, Result } from 'effect';
 import {
   type DeviceCode,
-  freshAccessToken,
   type MicrosoftApp,
-  type MicrosoftTokens,
   makeMicrosoftAuth,
   type PostForm,
 } from './auth';
@@ -220,7 +218,11 @@ describe('refresh', () => {
 
     expect(
       await Effect.runPromise(auth.refresh(app, 'me@example.com', 'current')),
-    ).toEqual({ accessToken: 'access', refreshToken: 'rotated' });
+    ).toEqual({
+      accessToken: 'access',
+      refreshToken: 'rotated',
+      expiresInSeconds: accessTokenLifetimeSeconds,
+    });
     expect(calls[0]?.form.get('grant_type')).toBe('refresh_token');
     expect(calls[0]?.form.get('client_id')).toBe(app.clientId);
     expect(calls[0]?.form.get('refresh_token')).toBe('current');
@@ -232,7 +234,11 @@ describe('refresh', () => {
 
     expect(
       await Effect.runPromise(auth.refresh(app, 'me@example.com', 'current')),
-    ).toEqual({ accessToken: 'access', refreshToken: 'current' });
+    ).toEqual({
+      accessToken: 'access',
+      refreshToken: 'current',
+      expiresInSeconds: accessTokenLifetimeSeconds,
+    });
   });
 
   it('asks for a new login when Microsoft rejects the refresh token', async () => {
@@ -264,32 +270,5 @@ describe('refresh', () => {
     expect(
       await failureMessage(auth.refresh(app, 'me@example.com', 'current')),
     ).toBe('Microsoft sign-in request failed: Error: network down');
-  });
-});
-
-describe('freshAccessToken', () => {
-  const trading = (refreshToken: string) => {
-    const stored: Array<string> = [];
-    const token = freshAccessToken('current', {
-      refresh: (current): Effect.Effect<MicrosoftTokens> =>
-        Effect.succeed({ accessToken: `access for ${current}`, refreshToken }),
-      store: (rotated) =>
-        Effect.sync(() => {
-          stored.push(rotated);
-        }),
-    });
-    return { stored, token };
-  };
-
-  it('stores a rotated refresh token', async () => {
-    const { stored, token } = trading('rotated');
-    expect(await Effect.runPromise(token)).toBe('access for current');
-    expect(stored).toEqual(['rotated']);
-  });
-
-  it('leaves the keyring alone when the refresh token stays the same', async () => {
-    const { stored, token } = trading('current');
-    expect(await Effect.runPromise(token)).toBe('access for current');
-    expect(stored).toEqual([]);
   });
 });

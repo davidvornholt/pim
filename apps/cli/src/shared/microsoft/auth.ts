@@ -57,16 +57,19 @@ export type DeviceCode = typeof DeviceCodeResponse.Type;
 const TokenResponse = Schema.Struct({
   accessToken: Schema.String,
   refreshToken: Schema.optional(Schema.String),
+  expiresInSeconds: Schema.optional(Schema.Number),
 }).pipe(
   Schema.encodeKeys({
     accessToken: 'access_token',
     refreshToken: 'refresh_token',
+    expiresInSeconds: 'expires_in',
   }),
 );
 
 export type MicrosoftTokens = {
   readonly accessToken: string;
   readonly refreshToken: string;
+  readonly expiresInSeconds?: number;
 };
 
 const ErrorResponse = Schema.Struct({
@@ -329,6 +332,9 @@ const refresh = (
           Effect.succeed({
             accessToken: tokens.accessToken,
             refreshToken: tokens.refreshToken ?? refreshToken,
+            ...(tokens.expiresInSeconds === undefined
+              ? {}
+              : { expiresInSeconds: tokens.expiresInSeconds }),
           }),
       }),
     ),
@@ -363,24 +369,3 @@ export class MicrosoftAuth extends Context.Service<
     MicrosoftAuth.of(makeMicrosoftAuth(postWithFetch)),
   );
 }
-
-// A Microsoft access token lasts about an hour, so each command trades the
-// stored refresh token for a new one. Keeping the rotated refresh token
-// extends the sign-in, which would otherwise expire 90 days after `pim login`.
-export const freshAccessToken = <RefreshError, StoreError>(
-  stored: string,
-  credentials: {
-    readonly refresh: (
-      refreshToken: string,
-    ) => Effect.Effect<MicrosoftTokens, RefreshError>;
-    readonly store: (refreshToken: string) => Effect.Effect<void, StoreError>;
-  },
-): Effect.Effect<string, RefreshError | StoreError> =>
-  credentials.refresh(stored).pipe(
-    Effect.tap((tokens) =>
-      tokens.refreshToken === stored
-        ? Effect.void
-        : credentials.store(tokens.refreshToken),
-    ),
-    Effect.map((tokens) => tokens.accessToken),
-  );
