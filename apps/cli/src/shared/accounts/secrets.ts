@@ -5,8 +5,10 @@ import { keyringService } from './account';
 
 // What a stored credential logs in to. mail is the IMAP password, or the
 // refresh token of a Microsoft sign-in; dav is the CalDAV and CardDAV password;
-// graph is the refresh token of the Microsoft sign-in for Outlook calendars.
-export type CredentialKind = 'mail' | 'dav' | 'graph';
+// graph is the refresh token of the Microsoft sign-in for Outlook calendars;
+// infomaniak is an Infomaniak API token for the mail filters of an Infomaniak
+// mailbox, which has no ManageSieve.
+export type CredentialKind = 'mail' | 'dav' | 'graph' | 'infomaniak';
 
 // Each credential lives in the keyring under <kind>:<email>.
 const entry = (kind: CredentialKind, account: string): Entry =>
