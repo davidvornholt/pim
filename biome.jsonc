@@ -49,6 +49,22 @@
       }
     },
     {
+      // Infomaniak's API names its fields in snake_case, and the tests' fake
+      // of the API answers and checks requests in that wire format. The code
+      // under test maps the names with Schema.encodeKeys instead.
+      "includes": [
+        "apps/cli/src/features/mail/services/infomaniak-api.fixture.ts",
+        "apps/cli/src/features/mail/services/infomaniak-filters.test.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": {
+            "useNamingConvention": "off"
+          }
+        }
+      }
+    },
+    {
       // File paths: Bun has no API for the home or temporary directory or for
       // joining paths, so these files use node:os and node:path to work on
       // Windows as well as Linux and macOS. Their tests also create and remove

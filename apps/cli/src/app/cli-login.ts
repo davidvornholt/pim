@@ -1,6 +1,11 @@
 import { Console, Effect } from 'effect';
 import type { MailError } from '../features/mail/errors/errors';
 import { Imap } from '../features/mail/services/imap';
+import { Infomaniak } from '../features/mail/services/infomaniak';
+import {
+  infomaniakTokenPage,
+  isInfomaniak,
+} from '../features/mail/services/infomaniak-client';
 import {
   imapApp,
   microsoftLogin,
@@ -248,14 +253,40 @@ const loginGraph = (
     return stored;
   });
 
+// The token is checked by finding the account's mailbox with it before it
+// can replace a working one in the keyring.
+const loginInfomaniak = (
+  account: Account,
+  prompt: HiddenPrompt,
+): Effect.Effect<LoginAttempt, MailError, Infomaniak | Secrets> =>
+  Effect.gen(function* () {
+    const mailbox = yield* mailAccount(account);
+    const obtained = yield* promptPassword(
+      `Infomaniak API token for the mail filters of ${account.email}, with the scope "mail" (create one at ${infomaniakTokenPage}; input hidden): `,
+      prompt,
+    );
+    if (obtained._tag !== 'obtained') {
+      return obtained;
+    }
+    const infomaniak = yield* Infomaniak;
+    yield* infomaniak
+      .clientWith(mailbox, obtained.login)
+      .mailbox({ method: 'GET', path: '/auth/filters' });
+    const secrets = yield* Secrets;
+    yield* secrets.setCredential('infomaniak', account.email, obtained.login);
+    return stored;
+  });
+
 const logins = {
   mail: loginMail,
   dav: loginDav,
   graph: loginGraph,
+  infomaniak: loginInfomaniak,
 } as const satisfies Record<CredentialKind, unknown>;
 
 // Without `only`, each account logs in to each service it configures: mail,
-// dav for calendars and contacts, and graph for Outlook calendars.
+// dav for calendars and contacts, and graph for Outlook calendars. The
+// Infomaniak API token is only for mail filters, so only `only` asks for it.
 export const loginSteps = (
   accounts: ReadonlyArray<Account>,
   only: CredentialKind | undefined,
@@ -265,6 +296,11 @@ export const loginSteps = (
       ...(account.mail === undefined ? [] : (['mail'] as const)),
       ...(account.dav === undefined ? [] : (['dav'] as const)),
       ...(account.graph === undefined ? [] : (['graph'] as const)),
+      ...(only === 'infomaniak' &&
+      account.mail !== undefined &&
+      isInfomaniak(account.mail)
+        ? (['infomaniak'] as const)
+        : []),
     ];
     return configured
       .filter((service) => only === undefined || service === only)
@@ -279,7 +315,7 @@ export const loginAccounts = (
 ): Effect.Effect<
   boolean,
   never,
-  Imap | Secrets | MicrosoftAuth | Dav | Graph
+  Imap | Secrets | MicrosoftAuth | Dav | Graph | Infomaniak
 > =>
   Effect.gen(function* () {
     const results: Array<LoginResult> = [];
@@ -287,7 +323,7 @@ export const loginAccounts = (
       const attempt: Effect.Effect<
         LoginAttempt,
         { readonly message: string },
-        Imap | Secrets | MicrosoftAuth | Dav | Graph
+        Imap | Secrets | MicrosoftAuth | Dav | Graph | Infomaniak
       > = logins[service](account, prompt);
       const result = yield* attempt.pipe(
         Effect.catch((error) =>

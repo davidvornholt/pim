@@ -17,6 +17,8 @@ import type {
 } from '../features/contacts/errors/errors';
 import type { MailError } from '../features/mail/errors/errors';
 import type { Imap } from '../features/mail/services/imap';
+import type { Infomaniak } from '../features/mail/services/infomaniak';
+import type { MailRules } from '../features/mail/services/mail-rules';
 import type { Sieve } from '../features/mail/services/sieve';
 import { AccountConfig } from '../shared/accounts/config';
 import type { Secrets } from '../shared/accounts/secrets';
@@ -78,7 +80,15 @@ export type CommandError =
 export type CommandEffect = Effect.Effect<
   Outcome,
   CommandError,
-  AccountConfig | Secrets | MicrosoftAuth | Imap | Sieve | Dav | Graph
+  | AccountConfig
+  | Secrets
+  | MicrosoftAuth
+  | Imap
+  | Sieve
+  | MailRules
+  | Infomaniak
+  | Dav
+  | Graph
 >;
 
 // Accounts match case-insensitively; services and the keyring use the
