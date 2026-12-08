@@ -88,6 +88,15 @@ export class SieveError extends Schema.TaggedError<SieveError>()('SieveError', {
   message: Schema.String,
 }) {}
 
+// A request to Infomaniak's API failed, or the mailbox's filters work in
+// another mode than the command needs; the message says what to do.
+export class InfomaniakError extends Schema.TaggedError<InfomaniakError>()(
+  'InfomaniakError',
+  {
+    message: Schema.String,
+  },
+) {}
+
 export class StaleUidError extends Schema.TaggedError<StaleUidError>()(
   'StaleUidError',
   {
@@ -114,4 +123,5 @@ export type MailError =
   | DraftError
   | MessageChangeError
   | SieveError
+  | InfomaniakError
   | StaleUidError;

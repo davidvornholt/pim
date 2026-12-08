@@ -26,6 +26,7 @@ import { contactWriteCommands } from './contact-write-commands';
 import { draftCommands } from './draft-commands';
 import { invitationCommands } from './invitation-commands';
 import { messageCommands } from './message-commands';
+import { rulesCommands } from './rules-commands';
 import { sieveCommands } from './sieve-commands';
 
 const account = flag.text('email', 'Account email from "pim accounts"');
@@ -108,25 +109,40 @@ const status = defineCommand(
 const credentialKind = (
   only: string | undefined,
 ): Effect.Effect<CredentialKind | undefined, UsageError> =>
-  only === undefined || only === 'mail' || only === 'dav' || only === 'graph'
+  only === undefined ||
+  only === 'mail' ||
+  only === 'dav' ||
+  only === 'graph' ||
+  only === 'infomaniak'
     ? Effect.succeed(only)
     : Effect.fail(
         new UsageError({
-          message: `pim login: --only must be mail, dav or graph, not "${only}"`,
+          message: `pim login: --only must be mail, dav, graph or infomaniak, not "${only}"`,
         }),
       );
+
+// Why no account matched --only.
+const loginTarget = (
+  only: CredentialKind | undefined,
+  email: string | undefined,
+): string => {
+  const subject = email === undefined ? 'no account has' : `${email} has no`;
+  return only === 'infomaniak'
+    ? `${subject} mail on mail.infomaniak.com`
+    : `${subject} ${only} table in the account config`;
+};
 
 const login = defineCommand(
   {
     name: 'login',
     summary: 'Log in and store credentials in the OS keyring',
     description:
-      'Log in to each service an account configures: prompt for the mail password (or app password), or sign in with Microsoft when mail has auth = "microsoft"; prompt for the dav password for calendars and contacts; and sign in with Microsoft in a browser on this computer for graph (Outlook calendars). Check each login against the server and store it in the OS keyring. Needs an interactive terminal: agents should ask the user to run it.',
+      'Log in to each service an account configures: prompt for the mail password (or app password), or sign in with Microsoft when mail has auth = "microsoft"; prompt for the dav password for calendars and contacts; and sign in with Microsoft in a browser on this computer for graph (Outlook calendars). Only with --only infomaniak, prompt for the Infomaniak API token that the mail filters of an Infomaniak mailbox need. Check each login against the server and store it in the OS keyring. Needs an interactive terminal: agents should ask the user to run it.',
     flags: {
       account: optionalAccount('Log in to only this account'),
       only: flag.optionalText(
-        'mail|dav|graph',
-        'Log in to only mail, only calendars and contacts, or only Outlook calendars',
+        'mail|dav|graph|infomaniak',
+        'Log in to only mail, only calendars and contacts, only Outlook calendars, or only the Infomaniak API for mail filters',
       ),
     },
   },
@@ -143,10 +159,7 @@ const login = defineCommand(
       const steps = loginSteps(selected, only);
       if (steps.length === 0) {
         return yield* new UsageError({
-          message:
-            values.account === undefined
-              ? `pim login --only ${only}: no account has a ${only} table in the account config`
-              : `pim login --only ${only}: ${values.account} has no ${only} table in the account config`,
+          message: `pim login --only ${only}: ${loginTarget(only, values.account)}`,
         });
       }
       const succeeded = yield* loginAccounts(steps);
@@ -270,7 +283,7 @@ const attachment = defineCommand(
 export const program: Program<CommandEffect> = {
   name: 'pim',
   summary:
-    'pim: search, read, move, and draft email and mark it read or unread; manage server-side mail filters (Sieve); read and change calendar events and contacts; invite people to meetings; and answer invitations. It sends no mail itself; with --notify-attendees or --notify-organizer, the calendar server emails the attendees or the organizer.',
+    'pim: search, read, move, and draft email and mark it read or unread; manage server-side mail filters (Sieve scripts, or the rules of Infomaniak mailboxes); read and change calendar events and contacts; invite people to meetings; and answer invitations. It sends no mail itself; with --notify-attendees or --notify-organizer, the calendar server emails the attendees or the organizer.',
   footer: [
     'Run "pim <command> --help" for its options. Write --option=value when a value starts with "--".',
     'Commands print JSON on stdout. Errors print {"error": {"tag", "message"}} on stderr and exit 1, or 2 for invalid arguments.',
@@ -288,6 +301,7 @@ export const program: Program<CommandEffect> = {
     ...messageCommands,
     ...draftCommands,
     ...sieveCommands,
+    ...rulesCommands,
     ...calendarCommands,
     ...calendarWriteCommands,
     ...invitationCommands,

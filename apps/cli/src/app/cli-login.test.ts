@@ -2,6 +2,7 @@ import { describe, expect, it } from 'bun:test';
 import { Effect } from 'effect';
 import { Imap } from '../features/mail/services/imap';
 import type { ImapLogin } from '../features/mail/services/imap-client';
+import { Infomaniak } from '../features/mail/services/infomaniak';
 import type { Account, MailAuth } from '../shared/accounts/account';
 import { type CredentialKind, Secrets } from '../shared/accounts/secrets';
 import { type Fetch, makeDavClient } from '../shared/dav/client';
@@ -33,6 +34,18 @@ const accountFor = (email: string, auth: MailAuth): Account => ({
 const davAccount: Account = {
   ...accountFor('me@example.com', 'password'),
   dav: { url: 'https://dav.example.com/', user: 'me-dav' },
+};
+
+const infomaniakAccount: Account = {
+  email: 'me@ik.me',
+  name: 'Me',
+  mail: {
+    host: 'mail.infomaniak.com',
+    port: 993,
+    secure: true,
+    user: 'me@ik.me',
+    auth: 'password',
+  },
 };
 
 const graphAccount: Account = {
@@ -141,6 +154,11 @@ const runLogin = async (
       Effect.provideService(MicrosoftAuth, microsoft),
       Effect.provideService(Dav, dav),
       Effect.provideService(Graph, graph),
+      // cli-login-infomaniak.test.ts covers the Infomaniak API token.
+      Effect.provideService(
+        Infomaniak,
+        {} as unknown as typeof Infomaniak.Service,
+      ),
     ),
   );
   return { succeeded, prompts, verified, stored, davLogins, graphLogins, apps };
@@ -327,5 +345,16 @@ describe('loginSteps', () => {
       ),
     ).toEqual(['me@example.com']);
     expect(loginSteps([davAccount], 'mail')).toHaveLength(1);
+  });
+
+  it('asks for the Infomaniak API token only with only, and only for Infomaniak mail', () => {
+    expect(
+      loginSteps([infomaniakAccount], undefined).map(({ service }) => service),
+    ).toEqual(['mail']);
+    expect(
+      loginSteps([mailOnly, infomaniakAccount], 'infomaniak').map(
+        ({ account, service }) => `${account.email} ${service}`,
+      ),
+    ).toEqual(['me@ik.me infomaniak']);
   });
 });
