@@ -69,7 +69,6 @@ const TokenResponse = Schema.Struct({
 export type MicrosoftTokens = {
   readonly accessToken: string;
   readonly refreshToken: string;
-  // How long the access token lasts, when Microsoft says so.
   readonly expiresInSeconds?: number;
 };
 

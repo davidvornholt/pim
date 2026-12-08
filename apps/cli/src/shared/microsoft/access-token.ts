@@ -1,15 +1,13 @@
 import { Clock, Duration, Effect, Option, Schema } from 'effect';
 import type { MicrosoftApp, MicrosoftTokens } from './auth';
 
-// A Microsoft access token lasts about an hour. Trading the refresh token for
-// one takes about 300 ms, so the keyring keeps the last access token for the
-// commands that follow. Each trade also keeps the rotated refresh token, which
-// extends the sign-in that would otherwise expire 90 days after `pim login`.
+// A Microsoft access token lasts about an hour, so the keyring keeps the last
+// one for the commands that follow instead of each trading the refresh token
+// for a new one. Each trade also keeps the rotated refresh token, which extends
+// the sign-in that would otherwise expire 90 days after its last use.
 //
 // The cached token counts only for the refresh token stored next to it, so a
-// new `pim login` makes the next command trade again. When Microsoft rejects a
-// cached token, it has revoked the sign-in, refresh token included, so only
-// that new `pim login` helps, with or without the cache.
+// new `pim login` makes the next command trade again.
 const CachedAccessToken = Schema.fromJsonString(
   Schema.Struct({
     accessToken: Schema.String,
@@ -47,8 +45,9 @@ export const freshAccessToken = <RefreshError, StoreError>(
   },
 ): Effect.Effect<string, RefreshError | StoreError> =>
   Effect.gen(function* () {
+    const read = yield* credentials.cache.read;
     const now = yield* Clock.currentTimeMillis;
-    const cached = (yield* credentials.cache.read).pipe(
+    const cached = read.pipe(
       Option.flatMap(Schema.decodeUnknownOption(CachedAccessToken)),
       Option.filter(
         (token) =>

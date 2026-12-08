@@ -29,6 +29,8 @@ export const graphSettings = (
       )
     : Effect.succeed(account.graph);
 
+const unauthorized = 401;
+
 export const makeGraph = (fetch: GraphFetch) =>
   Effect.gen(function* () {
     const secrets = yield* Secrets;
@@ -52,7 +54,22 @@ export const makeGraph = (fetch: GraphFetch) =>
                 secrets.setCachedToken('graph', account.email, cached),
             },
           });
-          return clientWith(account, accessToken);
+          // A 401 may refuse the cached access token, such as one a wrong
+          // clock took for unexpired, so the next command trades the refresh
+          // token again.
+          const forgettingRejectedToken: GraphFetch = async (url, init) => {
+            const response = await fetch(url, init);
+            if (response.status === unauthorized) {
+              await Effect.runPromise(
+                secrets.setCachedToken('graph', account.email, ''),
+              );
+            }
+            return response;
+          };
+          return makeGraphClient(
+            { account: account.email, accessToken },
+            forgettingRejectedToken,
+          );
         }),
     });
   });
