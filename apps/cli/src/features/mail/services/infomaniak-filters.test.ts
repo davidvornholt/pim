@@ -270,7 +270,9 @@ describe('Infomaniak rules', () => {
 
     expect(error.message).toContain('Use "pim mail sieve" instead');
   });
+});
 
+describe('Infomaniak API access', () => {
   it('asks for a new token when Infomaniak rejects it', async () => {
     const { client } = fakeApi(
       { useScripts: false, rules: [], scripts: [] },
