@@ -7,7 +7,8 @@ import type {
   OAuthError,
 } from '../errors/accounts';
 import { GraphNotConfiguredError } from '../errors/graph';
-import { freshAccessToken, MicrosoftAuth } from '../microsoft/auth';
+import { freshAccessToken } from '../microsoft/access-token';
+import { MicrosoftAuth } from '../microsoft/auth';
 import { graphApp } from './app';
 import { type GraphClient, type GraphFetch, makeGraphClient } from './client';
 
@@ -40,11 +41,16 @@ export const makeGraph = (fetch: GraphFetch) =>
         Effect.gen(function* () {
           const app = graphApp((yield* graphSettings(account)).clientId);
           const stored = yield* secrets.getCredential('graph', account.email);
-          const accessToken = yield* freshAccessToken(stored, {
+          const accessToken = yield* freshAccessToken(stored, app, {
             refresh: (refreshToken) =>
               microsoft.refresh(app, account.email, refreshToken),
             store: (refreshToken) =>
               secrets.setCredential('graph', account.email, refreshToken),
+            cache: {
+              read: secrets.getCachedToken('graph', account.email),
+              write: (cached) =>
+                secrets.setCachedToken('graph', account.email, cached),
+            },
           });
           return clientWith(account, accessToken);
         }),

@@ -84,6 +84,10 @@ const makeConnections = Effect.gen(function* () {
       secrets.setCredential('mail', email, credential),
     refresh: (email: string, refreshToken: string) =>
       microsoft.refresh(imapApp, email, refreshToken),
+    cache: (email: string) => ({
+      read: secrets.getCachedToken('mail', email),
+      write: (cached: string) => secrets.setCachedToken('mail', email, cached),
+    }),
   } as const;
   const getMailAccount = (email: string) =>
     config.getAccount(email).pipe(Effect.flatMap(mailAccount));

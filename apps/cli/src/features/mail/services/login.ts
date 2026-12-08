@@ -1,9 +1,12 @@
 import { Effect } from 'effect';
 import type { MailAccount } from '../../../shared/accounts/account';
 import {
+  type AccessTokenCache,
   freshAccessToken,
-  type MicrosoftApp,
-  type MicrosoftTokens,
+} from '../../../shared/microsoft/access-token';
+import type {
+  MicrosoftApp,
+  MicrosoftTokens,
 } from '../../../shared/microsoft/auth';
 import type { MailError } from '../errors/errors';
 import type { ImapLogin } from './imap-client';
@@ -72,6 +75,7 @@ export const imapLoginFor = (
     readonly get: GetCredential;
     readonly store: StoreCredential;
     readonly refresh: RefreshTokens;
+    readonly cache: (email: string) => AccessTokenCache;
   },
 ): Effect.Effect<ImapLogin, MailError> =>
   Effect.gen(function* () {
@@ -79,10 +83,11 @@ export const imapLoginFor = (
     if (account.mail.auth === 'password') {
       return { pass: credential };
     }
-    const accessToken = yield* freshAccessToken(credential, {
+    const accessToken = yield* freshAccessToken(credential, imapApp, {
       refresh: (refreshToken) =>
         credentials.refresh(account.email, refreshToken),
       store: (refreshToken) => credentials.store(account.email, refreshToken),
+      cache: credentials.cache(account.email),
     });
     return { accessToken };
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { Effect } from 'effect';
+import { Effect, Option } from 'effect';
 import type { MailAccount, MailAuth } from '../../../shared/accounts/account';
 import { OAuthError } from '../../../shared/errors/accounts';
 import { ImapError } from '../errors/errors';
@@ -80,6 +80,10 @@ describe('imapLoginFor', () => {
           Effect.sync(() => refreshed.push(refreshToken)).pipe(
             Effect.andThen(refresh(email, refreshToken)),
           ),
+        cache: () => ({
+          read: Effect.succeed(Option.none()),
+          write: () => Effect.void,
+        }),
       },
     };
   };

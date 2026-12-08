@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import { Effect, Result } from 'effect';
+import { Effect, Option, Result } from 'effect';
 import type { Account } from '../accounts/account';
 import { type CredentialKind, Secrets } from '../accounts/secrets';
 import { MissingCredentialsError, OAuthError } from '../errors/accounts';
@@ -41,6 +41,14 @@ const graphWith = (options: {
     setCredential: (kind: CredentialKind, email: string, credential: string) =>
       Effect.sync(() => {
         keyring.set(`${kind}:${email}`, credential);
+      }),
+    getCachedToken: (kind: CredentialKind, email: string) =>
+      Effect.sync(() =>
+        Option.fromNullishOr(keyring.get(`${kind}-access-token:${email}`)),
+      ),
+    setCachedToken: (kind: CredentialKind, email: string, cached: string) =>
+      Effect.sync(() => {
+        keyring.set(`${kind}-access-token:${email}`, cached);
       }),
   });
   const microsoft = {
