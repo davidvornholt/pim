@@ -14,10 +14,13 @@ const Condition = Schema.Struct({
 });
 
 // The value is the folder path of move and copy, the address of forward,
-// and null for actions such as stop.
+// and null for actions such as stop. Infomaniak documents list values too,
+// so pim passes them through rather than failing on every rule.
 const Action = Schema.Struct({
   type: Schema.String,
-  value: Schema.optionalKey(Schema.NullOr(Schema.String)),
+  value: Schema.optionalKey(
+    Schema.NullOr(Schema.Union([Schema.String, Schema.Array(Schema.Unknown)])),
+  ),
 });
 
 // A rule as pim prints it and reads it on stdin.
