@@ -16,8 +16,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.15",
-    "@davidvornholt/standards": "0.52.0",
-    "turbo": "^2.11.13",
+    "@davidvornholt/standards": "0.53.0",
+    "turbo": "^2.11.14",
     "typescript": "7.0.2"
   },
   "engines": {
