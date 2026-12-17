@@ -130,9 +130,8 @@ export const closeClient = (client: WarmClient): Effect.Effect<void> =>
 
 // Lets a timeout or caller interruption return without waiting for `self` to
 // finish: `self` runs in a detached fiber, and interrupting the caller only
-// signals that fiber. Effect 4 removed `Effect.disconnect`, which did this.
-// The fiber starts at once, as in Effect 3, so work is under way before a
-// caller can retire its client.
+// signals that fiber. The fiber starts at once, so work is under way before
+// a caller can retire its client.
 export const disconnect = <A, E, R>(
   self: Effect.Effect<A, E, R>,
 ): Effect.Effect<A, E, R> =>
