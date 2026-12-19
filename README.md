@@ -28,7 +28,7 @@ pim status
 
 ### Guide for agents
 
-Notes on how agents should act for you, such as your sign-off, when to address someone formally, or when you are free for calls, go in `guide.md` in the same folder as `accounts.toml`. The file is optional and free text. `pim guide` prints it. The pim-mail skill has agents read it before they write a draft, and the pim-calendar skill before they suggest a meeting time or invite people.
+Notes on how agents should act for you, such as your sign-off, when to address someone formally, when you are free for calls, or which address book and calendar new entries go in, belong in `guide.md` in the same folder as `accounts.toml`. The file is optional and free text. `pim guide` prints it. The pim-mail skill has agents read it before they write a draft, the pim-calendar skill before they suggest a meeting time, invite people, or create an event, and the pim-contacts skill before they create a contact.
 
 ### Calendars and contacts
 
