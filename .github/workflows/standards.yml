@@ -311,8 +311,8 @@ jobs:
   # These are non-secret configuration; leaking them enables nothing.
   #
   # Playwright's Chromium, unlike the Postgres service, is installed only when the
-  # repo actually has a browser suite (a playwright.config.*, *.browser.ts, or
-  # *.a11y.ts spec). Two asymmetries justify the difference: the install is an active
+  # repo actually has a browser suite (a playwright.config.* or *.browser.ts
+  # file). Two asymmetries justify the difference: the install is an active
   # per-run download rather than an idle service container, and a step can carry
   # an `if:` whereas a service cannot. So gating it keeps one uniform file while
   # skipping a pointless download in repos with nothing to render.
@@ -523,11 +523,11 @@ jobs:
           echo "$RUNNER_TEMP/just-bin" >> "$GITHUB_PATH"
 
       - name: Detect browser suite
-        id: a11y
+        id: browser-suite
         if: steps.payload.outputs.payload == 'bun'
         run: |
           if find . -path ./node_modules -prune -o \
-            \( -name 'playwright.config.*' -o -name '*.browser.ts' -o -name '*.a11y.ts' \) -print | grep -q .; then
+            \( -name 'playwright.config.*' -o -name '*.browser.ts' \) -print | grep -q .; then
             echo "present=true" >> "$GITHUB_OUTPUT"
           else
             echo "present=false" >> "$GITHUB_OUTPUT"
@@ -716,7 +716,7 @@ jobs:
       # itself, not the one the pinned @playwright/test launches, and every spec
       # then fails on a missing executable the moment upstream ships a release.
       - name: Locate Playwright
-        if: steps.payload.outputs.payload == 'bun' && steps.a11y.outputs.present == 'true'
+        if: steps.payload.outputs.payload == 'bun' && steps.browser-suite.outputs.present == 'true'
         id: playwright
         run: |
           set -euo pipefail
@@ -733,7 +733,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Restore the Playwright browser cache
-        if: steps.payload.outputs.payload == 'bun' && steps.a11y.outputs.present == 'true'
+        if: steps.payload.outputs.payload == 'bun' && steps.browser-suite.outputs.present == 'true'
         id: playwright-cache
         uses: actions/cache/restore@v6
         with:
@@ -742,7 +742,7 @@ jobs:
           restore-keys: ${{ github.ref != 'refs/heads/main' && format('playwright-v2-{0}-{1}-', runner.os, runner.arch) || '' }}
 
       - name: Discard non-exact main Playwright restore
-        if: steps.payload.outputs.payload == 'bun' && github.ref == 'refs/heads/main' && steps.a11y.outputs.present == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: steps.payload.outputs.payload == 'bun' && github.ref == 'refs/heads/main' && steps.browser-suite.outputs.present == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         run: rm -rf -- "$HOME/.cache/ms-playwright"
 
       # `--with-deps` runs `apt-get update` and downloads about 35 MB of system
@@ -752,7 +752,7 @@ jobs:
       # without touching the mirror. A snapshot of another Playwright version
       # is the fallback, because most of its packages still apply.
       - name: Restore the Playwright system package cache
-        if: steps.payload.outputs.payload == 'bun' && steps.a11y.outputs.present == 'true'
+        if: steps.payload.outputs.payload == 'bun' && steps.browser-suite.outputs.present == 'true'
         id: playwright-apt-cache
         uses: actions/cache/restore@v6
         with:
@@ -770,7 +770,7 @@ jobs:
       # instead of the runner's regional mirror, because a slow mirror tends
       # to stay slow.
       - name: Install Playwright Chromium
-        if: steps.payload.outputs.payload == 'bun' && steps.a11y.outputs.present == 'true'
+        if: steps.payload.outputs.payload == 'bun' && steps.browser-suite.outputs.present == 'true'
         timeout-minutes: 15
         env:
           PLAYWRIGHT: ${{ steps.playwright.outputs.bin }}
@@ -834,6 +834,7 @@ jobs:
           exit 1
 
       - name: Check
+        id: check
         env:
           PAYLOAD: ${{ steps.payload.outputs.payload }}
           # The isolated `check` aggregator job owns this live check
@@ -853,6 +854,24 @@ jobs:
           else
             bun run check
           fi
+
+      # A failed gate keeps what its browser suite left behind for five days:
+      # each failed test's error context, the trace of each retried test, and
+      # server-output.log with what the web servers printed, as the shared
+      # Playwright config in packages/browser-testing sets up. Artifacts of a
+      # public repository are public, and a trace keeps every header, cookie,
+      # and value that the suite sent or the app served. Keep the Check step
+      # free of secrets, so that all of it is test data.
+      - name: Upload the browser test results
+        if: steps.payload.outputs.payload == 'bun' && failure() && steps.check.outcome == 'failure' && steps.browser-suite.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-test-results-${{ github.run_attempt }}
+          path: |
+            apps/*/test-results/
+            packages/*/test-results/
+          if-no-files-found: ignore
+          retention-days: 5
 
       # A repository that packages a CLI in nix/package.nix builds every
       # package its flake exposes, because a dependency update that leaves a
@@ -912,7 +931,7 @@ jobs:
           key: bun-packages-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
 
       - name: Save the Playwright browser cache
-        if: steps.payload.outputs.payload == 'bun' && success() && github.ref == 'refs/heads/main' && steps.a11y.outputs.present == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+        if: steps.payload.outputs.payload == 'bun' && success() && github.ref == 'refs/heads/main' && steps.browser-suite.outputs.present == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/ms-playwright
@@ -922,7 +941,7 @@ jobs:
       # names the snapshot after its files so an unchanged set is not saved again.
       - name: Collect the Playwright system packages
         id: playwright-apt
-        if: steps.payload.outputs.payload == 'bun' && success() && github.ref == 'refs/heads/main' && steps.a11y.outputs.present == 'true'
+        if: steps.payload.outputs.payload == 'bun' && success() && github.ref == 'refs/heads/main' && steps.browser-suite.outputs.present == 'true'
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -942,7 +961,7 @@ jobs:
           fi
 
       - name: Save the Playwright system package cache
-        if: steps.payload.outputs.payload == 'bun' && success() && github.ref == 'refs/heads/main' && steps.a11y.outputs.present == 'true' && steps.playwright-apt.outputs.set != '' && steps.playwright-apt-cache.outputs.cache-matched-key != format('playwright-apt-v2-{0}-{1}-{2}-{3}-{4}', runner.os, runner.arch, steps.playwright.outputs.distro, steps.playwright.outputs.version, steps.playwright-apt.outputs.set)
+        if: steps.payload.outputs.payload == 'bun' && success() && github.ref == 'refs/heads/main' && steps.browser-suite.outputs.present == 'true' && steps.playwright-apt.outputs.set != '' && steps.playwright-apt-cache.outputs.cache-matched-key != format('playwright-apt-v2-{0}-{1}-{2}-{3}-{4}', runner.os, runner.arch, steps.playwright.outputs.distro, steps.playwright.outputs.version, steps.playwright-apt.outputs.set)
         uses: actions/cache/save@v6
         with:
           path: ~/.cache/playwright-apt
@@ -1110,21 +1129,14 @@ jobs:
   # Nix release gate; every consumer must skip both source-only jobs.
   #
   # The live settings comparison runs here, with the workflow token and no
-  # durable credential at all. A probe against a private repository compared
-  # every read this gate performs — list rulesets, get each ruleset, list
-  # labels, and the GraphQL merge-settings and bypass-actor query — across a
-  # broker App installation token and a token carrying exactly this job's
-  # grants, and the answers were identical, including the fields GitHub
-  # withholds from both. Minting a broker token here would therefore add no
-  # visibility while decrypting the one durable App key that every consumer
-  # keeps for the weekly sync, so this job never touches it. The checkout
-  # carries the declarative settings inputs and nothing else, and the CLI that
-  # consumes the token is a published, checksum-pinned artifact installed under
-  # RUNNER_TEMP from direct, checksum-pinned release URLs, so a pull request
-  # cannot substitute the code that performs the comparison. The comparison
-  # shares this aggregator job instead of owning one because both run on the
-  # same permissionless runner with only the workflow token and no repository
-  # executable code, and a per-run job below sixty seconds of work still bills
+  # durable credential. A probe against a private repository showed that a
+  # broker App installation token gets the same answers as this job's token
+  # for every read the gate performs, so minting one would add no visibility
+  # while decrypting the App key every consumer keeps for the weekly sync. The
+  # checkout carries only the declarative settings inputs, and the CLI that
+  # consumes the token is a published release installed under RUNNER_TEMP from
+  # checksum-pinned URLs, so a pull request cannot substitute the code that
+  # performs the comparison. It shares this job because a separate job bills
   # a full runner minute in every consumer.
   #
   # A draft run skips every gate unless `draft-state` decided that it gates its
@@ -1171,10 +1183,10 @@ jobs:
           case "$release_api_token" in
             ''|*$'\r'*|*$'\n'*) echo "::error::A single-line GitHub workflow token is required" >&2; exit 1 ;;
           esac
-          bun_version=1.4.5
+          bun_version=1.5.0
           case "$(uname -m)" in
-            x86_64) bun_platform=x64-baseline; bun_asset=766783535; bun_sha=dcb23a18a1c2fff12d57bcef696dbbb42eb67fde29f43816ecb595459a24c463 ;;
-            aarch64) bun_platform=aarch64; bun_asset=766782468; bun_sha=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84 ;;
+            x86_64) bun_platform=x64-baseline; bun_asset=900961103; bun_sha=95e57eecbe15d4570b0353bad0e9eee33656c8a4e533aee867781adbe2da701d ;;
+            aarch64) bun_platform=aarch64; bun_asset=900958539; bun_sha=24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159 ;;
             *)
               echo "::error::No pinned Bun binary for runner architecture $(uname -m)"
               exit 1
@@ -1215,12 +1227,10 @@ jobs:
       # installation token, at any permission level. The CLI reads merge
       # settings over GraphQL and verifies a declared-empty bypass list through
       # the GraphQL bypass-actor count. A declared non-empty bypass list fails
-      # closed until the check is re-run locally with admin auth. The retired
-      # PAT was user-scoped and did see those actor lists over REST, so that
-      # case is a deliberate, disclosed narrowing rather than a property of
-      # GitHub's API; no credential CI can safely hold recovers it. Actions
-      # event policies need repository Administration write even to read, so
-      # here the CLI prints a notice instead of verifying them.
+      # closed until the check is re-run locally with admin auth, because no
+      # credential CI can safely hold reads it. Actions event policies need
+      # repository Administration write even to read, so here the CLI prints a
+      # notice instead of verifying them.
       - name: Check GitHub settings
         env:
           SETTINGS_TOKEN: ${{ github.token }}
