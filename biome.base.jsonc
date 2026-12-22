@@ -13,6 +13,11 @@
   "files": {
     "ignoreUnknown": false
   },
+  "plugins": [
+    "./biome-plugins/no-sibling-feature-imports.grit",
+    "./biome-plugins/no-tailwind-palette-classes.grit",
+    "./biome-plugins/no-unasserted-accessibility-scan.grit"
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",
@@ -142,10 +147,13 @@
             // Ternaries are the only conditional expression available inside
             // JSX; banning them conflicts with idiomatic React rendering.
             "noTernary": "off",
+            // High enough not to split a file that covers one thing, low enough
+            // to stop a file from growing without end. A file that is better
+            // left whole says why in a file-level suppression at its top.
             "noExcessiveLinesPerFile": {
               "level": "error",
               "options": {
-                "maxLines": 400
+                "maxLines": 800
               }
             }
           },
@@ -240,7 +248,7 @@
     {
       // Playwright specs: @playwright/test exports only `test` (no `it`
       // alias), so the repo-wide `it` preference cannot apply here.
-      "includes": ["**/browser/*.browser.ts", "**/a11y/*.a11y.ts"],
+      "includes": ["**/browser/*.browser.ts"],
       "linter": {
         "rules": {
           "nursery": {
@@ -289,8 +297,7 @@
         "**/*.test.ts",
         "**/*.test.tsx",
         "**/*.integration.ts",
-        "**/browser/**",
-        "**/a11y/**"
+        "**/browser/**"
       ],
       "linter": {
         "rules": {
@@ -303,7 +310,7 @@
     {
       // Browser tests drive one page, where each step depends on the state
       // the previous one left: key presses, navigation, and polling.
-      "includes": ["**/browser/**", "**/a11y/**"],
+      "includes": ["**/browser/**"],
       "linter": {
         "rules": {
           "performance": {
@@ -329,7 +336,6 @@
       // Operational tooling runs on Node/Bun built-ins directly.
       "includes": [
         "scripts/**",
-        "packages/a11y-testing/**",
         "packages/browser-testing/**",
         "packages/standards-cli/**"
       ],
@@ -505,6 +511,17 @@
       }
     },
     {
+      // Playwright loads a custom reporter through its module's default export.
+      "includes": ["packages/browser-testing/src/server-output-reporter.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noDefaultExport": "off"
+          }
+        }
+      }
+    },
+    {
       // Vite loads its config through a default export; every TanStack Start
       // (or other Vite-bundled) consumer hits this.
       "includes": ["**/vite.config.ts"],
@@ -581,14 +598,8 @@
       }
     },
     {
-      // Files allowed to exceed the 400-line limit. Consumers extend this list
-      // in their own biome.jsonc wrapper and document each entry.
-      "includes": [
-        "biome.base.jsonc",
-        "biome.jsonc",
-        "packages/standards-cli/src/cli.ts",
-        "packages/standards-cli/src/cli.test.ts"
-      ],
+      // One rule set per file, which can't be split.
+      "includes": ["biome.base.jsonc", "biome.jsonc"],
       "linter": {
         "rules": {
           "style": {
