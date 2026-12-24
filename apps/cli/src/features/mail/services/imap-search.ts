@@ -1,4 +1,4 @@
-import { Deferred, Effect, Option, type Scope, Stream } from 'effect';
+import { Deferred, Effect, Option, Result, type Scope, Stream } from 'effect';
 import type { FetchMessageObject, FetchQueryObject, ImapFlow } from 'imapflow';
 import { ImapError, type MailError } from '../errors/errors';
 import type { SearchHit, SearchOptions } from '../schemas/mail';
@@ -204,10 +204,29 @@ const extraConnectionCount = (folderCount: number): number =>
     Math.floor((folderCount - 1) / foldersPerConnection),
   );
 
+// Before opening a folder it hasn't listed itself, imapflow sends LIST for it,
+// and on some servers LSUB too. The first connection listed every folder, so
+// extra connections take its listing instead of asking again per folder.
+// imapflow keeps the listing in an undeclared field; when that field is
+// missing, each connection lists folders on its own as before.
+const shareFolderList = (from: ImapFlow, to: ImapFlow): Effect.Effect<void> =>
+  Effect.sync(() => {
+    const source = (from as { readonly folders?: unknown }).folders;
+    const target = (to as { readonly folders?: unknown }).folders;
+    if (source instanceof Map && target instanceof Map) {
+      for (const [path, folder] of source) {
+        target.set(path, folder);
+      }
+    }
+  });
+
 // Each connection takes the next folder until none are left. Extra
 // connections are a speed-up only: one that fails to open, or is still
-// opening when the folders run out, searches nothing. Hits keep the folders'
-// order, so which copy of a message survives doesn't depend on timing.
+// opening when the folders run out, searches nothing, and one that fails on a
+// folder gives that folder back and stops. A folder that fails on the first
+// connection fails the search, so a search the server rejects still does.
+// Hits keep the folders' order, so which copy of a message survives doesn't
+// depend on timing.
 const searchFolders = (
   client: ImapFlow,
   folders: ReadonlyArray<string>,
@@ -219,18 +238,25 @@ const searchFolders = (
     const found: Array<ReadonlyArray<MailboxSearchHit>> = [];
     const exhausted = yield* Deferred.make<void>();
     const nextFolder = Effect.sync(() => pending.shift());
-    const drain = (connection: ImapFlow) =>
+    // A connection that gives folders back stops at its first failure.
+    const drain = (connection: ImapFlow, givesBack: boolean) =>
       Effect.gen(function* () {
         for (
           let next = yield* nextFolder;
           next !== undefined;
           next = yield* nextFolder
         ) {
-          found[next.index] = yield* searchOneFolder(
-            connection,
-            next.folder,
-            options,
+          const result = yield* Effect.result(
+            searchOneFolder(connection, next.folder, options),
           );
+          if (Result.isSuccess(result)) {
+            found[next.index] = result.success;
+          } else if (givesBack) {
+            pending.unshift(next);
+            return;
+          } else {
+            return yield* Effect.fail(result.failure);
+          }
         }
         yield* Deferred.succeed(exhausted, undefined);
       });
@@ -245,7 +271,8 @@ const searchFolders = (
         Option.match({
           onNone: () => Effect.void,
           onSome: (connection) =>
-            disconnect(drain(connection)).pipe(
+            shareFolderList(client, connection).pipe(
+              Effect.andThen(disconnect(drain(connection, true))),
               Effect.ensuring(retireClient(connection)),
             ),
         }),
@@ -253,7 +280,7 @@ const searchFolders = (
     );
     yield* Effect.all(
       [
-        drain(client),
+        drain(client, false),
         ...Array.from(
           { length: extraConnectionCount(folders.length) },
           () => extra,
@@ -261,6 +288,8 @@ const searchFolders = (
       ],
       { concurrency: 'unbounded', discard: true },
     );
+    // An extra connection may give a folder back after the first one ran out.
+    yield* drain(client, false);
     return found.flat();
   }).pipe(Effect.scoped);
 

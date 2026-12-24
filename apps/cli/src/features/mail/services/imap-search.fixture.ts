@@ -45,13 +45,19 @@ export const fakeClient = (
   events: Array<string>,
 ): ImapFlow => {
   let selectedFolder = '';
+  // imapflow keeps the folders a connection listed in this undeclared field.
+  const listed = new Map<string, ListResponse>();
   return {
     usable: true,
+    folders: listed,
     close: () => {
       events.push('close');
     },
     list: () => {
       events.push('list');
+      for (const folder of folders) {
+        listed.set(folder.path, folder);
+      }
       return Promise.resolve([...folders]);
     },
     getMailboxLock: (folder: string) => {

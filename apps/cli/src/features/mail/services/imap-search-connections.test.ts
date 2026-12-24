@@ -26,6 +26,7 @@ const messages = new Map(
   ]),
 );
 const newestFirst = folderPaths.toReversed();
+const byPath = (left: string, right: string) => left.localeCompare(right);
 const options = { scope: 'all', query: 'mail', limit: 20 } as const;
 
 const lockedFolders = (events: ReadonlyArray<string>) =>
@@ -64,7 +65,6 @@ describe('searchMailboxes over several connections', () => {
     expect(searchedFolders(hits)).toEqual(newestFirst);
     expect(extraEvents).toHaveLength(expectedExtraConnections);
     expect(closed).toBe(expectedExtraConnections);
-    const byPath = (left: string, right: string) => left.localeCompare(right);
     expect(
       [primaryEvents, ...extraEvents].flatMap(lockedFolders).toSorted(byPath),
     ).toEqual(folderPaths.toSorted(byPath));
@@ -108,25 +108,109 @@ describe('searchMailboxes over several connections', () => {
     expect(lockedFolders(events)).toEqual(folderPaths);
     expect(closed).toBe(expectedExtraConnections);
   });
+});
 
-  it('fails the search when a folder fails on an extra connection', async () => {
-    const openConnection: OpenConnection = Effect.sync(() => {
+describe('searchMailboxes when an extra connection fails', () => {
+  it('gives a folder back to the first connection when an extra one breaks', async () => {
+    const primaryEvents: Array<string> = [];
+    const brokenConnection: OpenConnection = Effect.sync(() => {
       const client = fakeClient(folders, messages, []);
-      client.search = (() => Promise.resolve(false)) as ImapFlow['search'];
+      client.getMailboxLock = (() =>
+        Promise.reject(
+          new Error('Connection not available'),
+        )) as ImapFlow['getMailboxLock'];
       return client;
     });
+    const hits = await Effect.runPromise(
+      searchMailboxes(
+        fakeClient(folders, messages, primaryEvents),
+        options,
+        false,
+        brokenConnection,
+      ),
+    );
+    expect(searchedFolders(hits)).toEqual(newestFirst);
+    expect(lockedFolders(primaryEvents).toSorted(byPath)).toEqual(
+      folderPaths.toSorted(byPath),
+    );
+  });
+
+  it('searches a folder given back after the first connection ran out', async () => {
+    // Fails only after the first connection has searched every other folder.
+    const lateBreakingConnection: OpenConnection = Effect.sync(() => {
+      const client = fakeClient(folders, messages, []);
+      client.getMailboxLock = (() =>
+        Bun.sleep(20).then(() =>
+          Promise.reject(new Error('Connection not available')),
+        )) as ImapFlow['getMailboxLock'];
+      return client;
+    });
+    const hits = await Effect.runPromise(
+      searchMailboxes(
+        fakeClient(folders, messages, []),
+        options,
+        false,
+        lateBreakingConnection,
+      ),
+    );
+    expect(searchedFolders(hits)).toEqual(newestFirst);
+  });
+
+  it('lets extra connections use the folders the first one listed', async () => {
+    const listedByExtras: Array<number> = [];
+    const openConnection: OpenConnection = Effect.sync(() => {
+      const client = fakeClient(folders, messages, []);
+      const lock = client.getMailboxLock.bind(client);
+      client.getMailboxLock = ((path: string) => {
+        listedByExtras.push(
+          (client as unknown as { folders: Map<string, unknown> }).folders.size,
+        );
+        return lock(path);
+      }) as ImapFlow['getMailboxLock'];
+      return client;
+    });
+    await Effect.runPromise(
+      searchMailboxes(
+        fakeClient(folders, messages, []),
+        options,
+        false,
+        openConnection,
+      ),
+    );
+    expect(listedByExtras.length).toBeGreaterThan(0);
+    expect(new Set(listedByExtras)).toEqual(new Set([folderCount]));
+  });
+
+  it('fails the search when the server rejects a folder on every connection', async () => {
+    const rejectingFolder3 = (events: Array<string>) => {
+      const client = fakeClient(folders, messages, events);
+      const search = client.search.bind(client);
+      const lock = client.getMailboxLock.bind(client);
+      let selected = '';
+      client.getMailboxLock = ((path: string) => {
+        selected = path;
+        return lock(path);
+      }) as ImapFlow['getMailboxLock'];
+      client.search = ((query) =>
+        selected === 'Folder 3'
+          ? Promise.resolve(false)
+          : search(query)) as ImapFlow['search'];
+      return client;
+    };
     const error = await Effect.runPromise(
       Effect.flip(
         searchMailboxes(
-          fakeClient(folders, messages, []),
+          rejectingFolder3([]),
           options,
           false,
-          openConnection,
+          Effect.sync(() => rejectingFolder3([])),
         ),
       ),
     );
     expect(error).toMatchObject({ _tag: 'ImapError' });
-    expect(error.message).toEndWith('failed: the server rejected the search.');
+    expect(error.message).toBe(
+      'search Folder 3 failed: the server rejected the search.',
+    );
   });
 });
 
