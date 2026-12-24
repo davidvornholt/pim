@@ -45,7 +45,6 @@ export const fakeClient = (
   events: Array<string>,
 ): ImapFlow => {
   let selectedFolder = '';
-  // imapflow keeps the folders a connection listed in this undeclared field.
   const listed = new Map<string, ListResponse>();
   return {
     usable: true,

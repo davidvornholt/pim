@@ -238,7 +238,6 @@ const searchFolders = (
     const found: Array<ReadonlyArray<MailboxSearchHit>> = [];
     const exhausted = yield* Deferred.make<void>();
     const nextFolder = Effect.sync(() => pending.shift());
-    // A connection that gives folders back stops at its first failure.
     const drain = (connection: ImapFlow, givesBack: boolean) =>
       Effect.gen(function* () {
         for (

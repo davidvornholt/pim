@@ -180,6 +180,30 @@ describe('searchMailboxes when an extra connection fails', () => {
     expect(listedByExtras.length).toBeGreaterThan(0);
     expect(new Set(listedByExtras)).toEqual(new Set([folderCount]));
   });
+});
+
+describe('searchMailboxes when the server rejects a search', () => {
+  it('searches a folder again when only an extra connection rejects it', async () => {
+    let rejected = 0;
+    const rejectingConnection: OpenConnection = Effect.sync(() => {
+      const client = fakeClient(folders, messages, []);
+      client.search = (() => {
+        rejected += 1;
+        return Promise.resolve(false);
+      }) as ImapFlow['search'];
+      return client;
+    });
+    const hits = await Effect.runPromise(
+      searchMailboxes(
+        fakeClient(folders, messages, []),
+        options,
+        false,
+        rejectingConnection,
+      ),
+    );
+    expect(rejected).toBeGreaterThan(0);
+    expect(searchedFolders(hits)).toEqual(newestFirst);
+  });
 
   it('fails the search when the server rejects a folder on every connection', async () => {
     const rejectingFolder3 = (events: Array<string>) => {
