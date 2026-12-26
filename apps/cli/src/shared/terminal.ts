@@ -58,8 +58,6 @@ export const promptHidden = (
 
 export const stdinIsTerminal = (): boolean => process.stdin.isTTY === true;
 
-export const stdoutIsTerminal = (): boolean => process.stdout.isTTY === true;
-
 // Reads all of piped stdin. Returns undefined for an interactive terminal so
 // callers fail fast instead of waiting for input nobody will type.
 export const readPipedStdin: Effect.Effect<string | undefined> = Effect.suspend(

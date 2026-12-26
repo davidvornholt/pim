@@ -5,11 +5,7 @@ import {
   discoverPrincipal,
   listCollections,
 } from '../../../shared/dav/discovery';
-import {
-  createResource,
-  deleteResource,
-  replaceResource,
-} from '../../../shared/dav/resources';
+import { createResource, replaceResource } from '../../../shared/dav/resources';
 import {
   type DavResource,
   hasResourceType,
@@ -141,9 +137,3 @@ export const replaceContactResource = (
     { href, body: vcard, contentType: vcardContentType },
     etag,
   );
-
-export const deleteContactResource = (
-  client: DavClient,
-  href: string,
-  etag: string,
-): Effect.Effect<void, DavRequestError> => deleteResource(client, href, etag);

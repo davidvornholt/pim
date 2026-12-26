@@ -3,6 +3,7 @@ import type ICAL from 'ical.js';
 import type { Account } from '../../../shared/accounts/account';
 import type { DavClient } from '../../../shared/dav/client';
 import { Dav } from '../../../shared/dav/dav';
+import { deleteResource } from '../../../shared/dav/resources';
 import { DavConflictError } from '../../../shared/errors/dav';
 import {
   type AddressBookNotFoundError,
@@ -13,7 +14,6 @@ import {
 import type { ContactDetail, TypedValue } from '../schemas/contacts';
 import {
   createContactResource,
-  deleteContactResource,
   fetchContact,
   listAddressBooks,
   replaceContactResource,
@@ -182,6 +182,6 @@ export const deleteContact = (
       etag: undefined,
       vcard,
     });
-    yield* deleteContactResource(client, target.href, target.etag);
+    yield* deleteResource(client, target.href, target.etag);
     return detail;
   });
