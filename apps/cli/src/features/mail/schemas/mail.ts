@@ -5,9 +5,7 @@ export type FolderInfo = {
   readonly subscribed: boolean;
 };
 
-export const searchScopes = ['all', 'folder', 'subtree'] as const;
-
-export type SearchScope = (typeof searchScopes)[number];
+export type SearchScope = 'all' | 'folder' | 'subtree';
 
 type SearchCriteria = {
   readonly limit: number;

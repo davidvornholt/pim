@@ -4,15 +4,11 @@ import type {
   UnknownAccountError,
 } from '../../../shared/errors/accounts';
 import { SearchInputError } from '../errors/errors';
-import {
-  type SearchOptions,
-  type SearchOptionsInput,
-  type SearchScope,
-  searchScopes,
+import type {
+  SearchOptions,
+  SearchOptionsInput,
+  SearchScope,
 } from '../schemas/mail';
-
-export const isSearchScope = (value: string): value is SearchScope =>
-  (searchScopes as ReadonlyArray<string>).includes(value);
 
 type ValidationResult<Value, Error> =
   | { readonly _tag: 'valid'; readonly value: Value }

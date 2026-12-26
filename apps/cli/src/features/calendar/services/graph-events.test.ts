@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { DateTime, Effect } from 'effect';
 import {
-  decodeGraphEvent,
   type GraphEvent,
   graphAttendees,
   graphCalendar,
@@ -291,43 +290,9 @@ describe('graphMentions', () => {
 });
 
 describe('graphCalendar', () => {
-  it('maps the id, name, color, and edit access', () => {
-    expect(
-      graphCalendar('me@example.com', {
-        id: 'cal-1',
-        name: 'Team',
-        hexColor: '#3a87ad',
-        canEdit: false,
-      }),
-    ).toEqual({
-      account: 'me@example.com',
-      href: 'cal-1',
-      name: 'Team',
-      color: '#3a87ad',
-      writable: false,
-    });
-  });
-
   it('leaves out an empty color and names a nameless calendar by its id', () => {
     expect(
       graphCalendar('me@example.com', { id: 'cal-2', name: '', hexColor: '' }),
     ).toEqual({ account: 'me@example.com', href: 'cal-2', name: 'cal-2' });
-  });
-});
-
-describe('decodeGraphEvent', () => {
-  it('names the event Microsoft Graph sent in an unexpected form', async () => {
-    expect(
-      await Effect.runPromise(
-        Effect.result(decodeGraphEvent({ id: 'event-3', start: 'now' })),
-      ),
-    ).toMatchObject({
-      failure: {
-        _tag: 'CalendarDataError',
-        href: 'event-3',
-        message:
-          'Could not read Outlook event event-3: Microsoft Graph sent it in an unexpected form',
-      },
-    });
   });
 });

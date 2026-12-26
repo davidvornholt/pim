@@ -7,7 +7,6 @@ export const ns = {
   dav: 'DAV:',
   caldav: 'urn:ietf:params:xml:ns:caldav',
   carddav: 'urn:ietf:params:xml:ns:carddav',
-  calendarServer: 'http://calendarserver.org/ns/',
   apple: 'http://apple.com/ns/ical/',
 } as const;
 
