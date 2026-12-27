@@ -1,6 +1,6 @@
 {
   "upstream": "github:davidvornholt/standards",
-  "sha": "250f6be308c158cd02a22e6dde297bdad1989f2f",
+  "sha": "43cb4023d8ef29482fdf11dc9774bf6624190268",
   "files": {
     ".agents/skills/ci-pipelines/SKILL.md": "6d14a3cf4695dd42903d8dc2ce64e0d071a1d2791cd7d2febf8d517980fbd349",
     ".agents/skills/database/agents/openai.yaml": "4c9f47df24219d5b195c88eef374431f64b453ed1ba057f50d4c11e4549343c1",
@@ -36,7 +36,7 @@
     ".github/settings.json": "2863bfd705fbe5d0a97dd85552cfbe6fe5d3e06cea4d38d29b8830e044b72841",
     ".github/workflows/standards-auto-merge.yml": "ae041a9fa650a23db4a429141c72de904767f6b55707b752a940ffc83b25ce9e",
     ".github/workflows/standards-sync.yml": "a2333f8d384dbb9b939092c312aeb3724d724bf2adf07f6a8a1be1b4fae4700c",
-    ".github/workflows/standards.yml": "bef50c7c7dc79be7df0a3706860885cc01191d432b409c4b1046f57bcf9863ce",
+    ".github/workflows/standards.yml": "0064b8ed5b445c1af89a28df868c97b872f5b96f93f385c789391d18c3425b30",
     ".mise/config.toml": "650a919aa3f06f5dfe20a047250c84f7afbfcc8886862c4421c61e815d2fd3f6",
     "AGENTS.md": "e4c6eab197273af8faf17ca074b09848c5ab5f7b68d31d83694a2a886aad4354",
     "biome-plugins/no-sibling-feature-imports.grit": "afdaec23360f42ca2e739b12cdc30d863f19de1362958d8d5a382ea34a7c3f2f",
