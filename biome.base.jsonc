@@ -16,7 +16,8 @@
   "plugins": [
     "./biome-plugins/no-sibling-feature-imports.grit",
     "./biome-plugins/no-tailwind-palette-classes.grit",
-    "./biome-plugins/no-unasserted-accessibility-scan.grit"
+    "./biome-plugins/no-unasserted-accessibility-scan.grit",
+    "./biome-plugins/no-uncancellable-request.grit"
   ],
   "formatter": {
     "enabled": true,
@@ -343,6 +344,18 @@
         "rules": {
           "correctness": {
             "noNodejsModules": "off"
+          }
+        }
+      }
+    },
+    {
+      // Scripts of the shared actions run with the runner's Bun and without
+      // installed packages.
+      "includes": [".github/actions/**"],
+      "linter": {
+        "rules": {
+          "nursery": {
+            "noBunModules": "off"
           }
         }
       }

@@ -4,6 +4,7 @@
 keys:
   - &david-workstation age1gxzu2f027zu227f4wyf4jh5sw0w495482qfzv5flmfyjvgzxm3ys8p9muz
   - &github_actions_ci age13rklw6tk85lsyzfpayljhmxaery6kcx3k3l368eh0dyfuaaqc3yqgv0q6g
+  - &github_actions_test_results age1zvzkthp359n0f3xyghnwqa42jrxf0aj6a5el03dtmqj2llqwfu7qwfrywf
 creation_rules:
   - path_regex: secrets/dev\.yaml$
     key_groups:
@@ -14,3 +15,9 @@ creation_rules:
       - age:
           - *david-workstation
           - *github_actions_ci
+  # The key of the bucket in which pull requests share their test results.
+  - path_regex: secrets/test-results-ci\.yaml$
+    key_groups:
+      - age:
+          - *david-workstation
+          - *github_actions_test_results
