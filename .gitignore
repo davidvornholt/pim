@@ -11,6 +11,7 @@ result
 secrets/*.yaml
 !secrets/*.example.yaml
 !secrets/ci.yaml
+!secrets/test-results-ci.yaml
 
 # Agent scratch space (review-loop ledgers) and harness worktrees.
 .agents/tmp/
