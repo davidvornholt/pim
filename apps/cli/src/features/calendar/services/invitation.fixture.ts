@@ -1,6 +1,6 @@
 import { Effect } from 'effect';
 import { icsOf, vevent } from './ical.fixture';
-import { type ReceivedInvitation, readInvitation } from './invitation';
+import { readInvitation, type ReceivedInvitation } from './invitation';
 
 // The time zone an Exchange invitation names by its Windows ID.
 const westEurope = [

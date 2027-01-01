@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test';
-import type * as playwright from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { scanWcag22AaViolations } from './axe';
 import { type ErrorRecordingPage, failOnPageErrors } from './page-errors';
 
@@ -54,6 +54,24 @@ describe('failOnPageErrors', () => {
     await expect(failure).rejects.toThrow('page.clearPageErrors()');
   });
 
+  it('passes over a skipped view transition, but no other aborted work', async () => {
+    const skipped = new Error(
+      'Transition was skipped. New ViewTransition started',
+    );
+    skipped.name = 'AbortError';
+    const aborted = new Error('The user aborted a request.');
+    aborted.name = 'AbortError';
+
+    await expect(
+      failOnPageErrors(pageThatThrew(skipped)),
+    ).resolves.toBeUndefined();
+    await expect(
+      failOnPageErrors(pageThatThrew(skipped, aborted)),
+    ).rejects.toThrow(
+      'threw an uncaught error:\n  - AbortError: The user aborted a request.\n',
+    );
+  });
+
   it('names an error that arrives without a stack', async () => {
     const recoverable = new Error('Minified React error #419');
     recoverable.stack = '';
@@ -77,7 +95,7 @@ describe('scanWcag22AaViolations', () => {
     const page = pageThatThrew(new Error('uncaught smoke failure'));
 
     // Only the error check runs, so the stand-in needs no other page method.
-    const scan = scanWcag22AaViolations(page as unknown as playwright.Page);
+    const scan = scanWcag22AaViolations(page as unknown as Page);
 
     await expect(scan).rejects.toThrow(
       'threw an uncaught error:\n  - Error: uncaught smoke failure',

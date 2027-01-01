@@ -6,9 +6,7 @@ import { DavNotConfiguredError } from '../errors/dav';
 import { type DavClient, type Fetch, makeDavClient } from './client';
 
 export type DavSessionError =
-  | DavNotConfiguredError
-  | MissingCredentialsError
-  | KeyringError;
+  DavNotConfiguredError | MissingCredentialsError | KeyringError;
 
 export const davSettings = (
   account: Account,

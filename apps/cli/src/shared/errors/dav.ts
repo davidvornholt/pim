@@ -42,7 +42,4 @@ export class DavError extends Schema.TaggedError<DavError>()('DavError', {
 }) {}
 
 export type DavRequestError =
-  | DavAuthError
-  | DavNotFoundError
-  | DavConflictError
-  | DavError;
+  DavAuthError | DavNotFoundError | DavConflictError | DavError;

@@ -13,8 +13,8 @@ import {
 import type { EventReminders } from '../features/calendar/services/event-write';
 import {
   parseReminder,
-  type ReminderTime,
   reminderFormats,
+  type ReminderTime,
 } from '../features/calendar/services/reminders';
 import { AccountConfig } from '../shared/accounts/config';
 import { defineCommand, flag, UsageError } from '../shared/command-line';

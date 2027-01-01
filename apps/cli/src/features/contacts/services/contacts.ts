@@ -61,7 +61,7 @@ export const findAddressBook = (
       ),
   });
 
-const digits = (value: string): string => value.replace(/\D/gu, '');
+const digits = (value: string): string => value.replaceAll(/\D/gu, '');
 
 export const matchesContact = (
   contact: ContactSummary,

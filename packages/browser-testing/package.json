@@ -8,6 +8,7 @@
     "./fresh-database": "./src/fresh-database.ts",
     "./isolated-playwright": "./src/isolated-playwright.ts",
     "./network-isolation": "./src/network-isolation.ts",
+    "./page-errors": "./src/page-errors.ts",
     "./playwright-config": "./src/playwright-config.ts"
   },
   "bin": {
@@ -19,7 +20,7 @@
   },
   "devDependencies": {
     "@davidvornholt/typescript-config": "workspace:*",
-    "@types/bun": "^1.4.3",
+    "@types/bun": "^1.5.0",
     "typescript": "7.0.2"
   },
   "dependencies": {

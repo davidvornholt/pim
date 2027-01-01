@@ -24,9 +24,9 @@ import {
 } from './caldav-write.fixture';
 import { createEvent, deleteEvent, updateEvent } from './calendar-write';
 import { berlin, icsOf } from './ical.fixture';
-import { received } from './invitation.fixture';
 import { importInvitation } from './invitation-import';
 import { answerInvitation } from './invitation-reply';
+import { received } from './invitation.fixture';
 
 // An account with calendars on a CalDAV server and in Outlook.
 const both: Account = { ...davAccount, graph: graphAccount.graph };

@@ -9,7 +9,6 @@ import {
 import type { Routes } from './caldav-write.fixture';
 import { berlin, vevent } from './ical.fixture';
 import type { ReceivedInvitation } from './invitation';
-import { invitationIcs, received, review } from './invitation.fixture';
 import { answerInvitation, type InvitationAnswer } from './invitation-reply';
 import {
   accept,
@@ -22,6 +21,7 @@ import {
   weekly,
   withOccurrence,
 } from './invitation-reply.fixture';
+import { invitationIcs, received, review } from './invitation.fixture';
 
 // An occurrence of the meeting that differs from the series, accepted.
 const acceptedOccurrence = vevent(
@@ -160,13 +160,10 @@ const refusals: ReadonlyArray<readonly [string, Refusal]> = [
 describe('answerInvitation refusals', () => {
   it.each(refusals)(
     'refuses %s without writing',
-    async (_name, {
-      report,
-      answer = accept,
-      invitation = received(),
-      routes,
-      tag,
-    }) => {
+    async (
+      _name,
+      { report, answer = accept, invitation = received(), routes, tag },
+    ) => {
       const { error, requests } = await failsOnFakeDav(
         routesWith(report, routes),
         answerInvitation(davAccount, invitation, answer, berlin),

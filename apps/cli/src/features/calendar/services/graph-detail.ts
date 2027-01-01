@@ -6,11 +6,11 @@ import { daysBetween, parseCalendarDate } from './calendar-dates';
 import { optional } from './event-fields';
 import {
   decodeGraphEvent,
-  GraphEvent,
-  type GraphSpan,
   graphAttendees,
+  GraphEvent,
   graphPartstats,
   graphRecurrenceId,
+  type GraphSpan,
   graphSpan,
   graphStatus,
   nonEmpty,

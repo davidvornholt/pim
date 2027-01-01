@@ -4,8 +4,8 @@ import type { Reminder } from '../schemas/calendar';
 import type { EventReminders } from './event-write';
 import type { GraphEvent } from './graph-events';
 import {
-  type ReminderTime,
   relativeWhen,
+  type ReminderTime,
   reminderWhen,
   secondsPerMinute,
 } from './reminders';

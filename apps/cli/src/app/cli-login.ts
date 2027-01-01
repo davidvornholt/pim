@@ -101,20 +101,17 @@ const awaitMicrosoftSignIn = (
   // them once one has finished, and the instructions must always show.
   Effect.raceFirst(
     prompt(`${question}\nWaiting for sign-in (press Enter to skip): `).pipe(
-      Effect.map(
-        (result): Obtained<MicrosoftTokens> =>
-          result._tag === 'cancelled'
-            ? cancelled
-            : { _tag: 'skipped', message: 'sign-in skipped.' },
+      Effect.map((result): Obtained<MicrosoftTokens> =>
+        result._tag === 'cancelled'
+          ? cancelled
+          : { _tag: 'skipped', message: 'sign-in skipped.' },
       ),
     ),
     signIn.pipe(
-      Effect.map(
-        (tokens): Obtained<MicrosoftTokens> => ({
-          _tag: 'obtained',
-          login: tokens,
-        }),
-      ),
+      Effect.map((tokens): Obtained<MicrosoftTokens> => ({
+        _tag: 'obtained',
+        login: tokens,
+      })),
     ),
   );
 
@@ -161,11 +158,10 @@ const loginMail = (
             `Mail password for ${account.email} (input hidden): `,
             prompt,
           ).pipe(
-            Effect.map(
-              (result): Obtained<NewLogin> =>
-                result._tag === 'obtained'
-                  ? { _tag: 'obtained', login: passwordLogin(result.login) }
-                  : result,
+            Effect.map((result): Obtained<NewLogin> =>
+              result._tag === 'obtained'
+                ? { _tag: 'obtained', login: passwordLogin(result.login) }
+                : result,
             ),
           )
         : yield* signInWithDeviceCode(
@@ -173,11 +169,10 @@ const loginMail = (
             `Sign in to Microsoft as ${account.email}`,
             prompt,
           ).pipe(
-            Effect.map(
-              (result): Obtained<NewLogin> =>
-                result._tag === 'obtained'
-                  ? { _tag: 'obtained', login: microsoftLogin(result.login) }
-                  : result,
+            Effect.map((result): Obtained<NewLogin> =>
+              result._tag === 'obtained'
+                ? { _tag: 'obtained', login: microsoftLogin(result.login) }
+                : result,
             ),
           );
     if (obtained._tag !== 'obtained') {

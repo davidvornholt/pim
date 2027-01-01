@@ -1,4 +1,3 @@
-// biome-ignore lint/correctness/noUnresolvedImports: @xmldom/xmldom declares its types in an ambient module, which Biome does not resolve; tsc checks these names.
 import { DOMParser, type Element, type Node } from '@xmldom/xmldom';
 import { Effect } from 'effect';
 import { DavError } from '../errors/dav';

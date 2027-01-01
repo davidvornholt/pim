@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'bun:test';
 import { DateTime, Effect } from 'effect';
 import {
-  type GraphEvent,
   graphAttendees,
   graphCalendar,
+  type GraphEvent,
   graphEventSummary,
   graphInstant,
   graphMentions,

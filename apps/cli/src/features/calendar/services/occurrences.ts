@@ -32,6 +32,7 @@ const maxRuleSteps = 50_000;
 const maxCandidates = 200_000;
 const candidatesTested = new WeakMap<ICAL.RecurIterator, number>();
 const checkContractingRules =
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- It is called with its own `this` below.
   ICAL.RecurIterator.prototype.check_contracting_rules;
 ICAL.RecurIterator.prototype.check_contracting_rules = function (
   this: ICAL.RecurIterator,
@@ -343,11 +344,11 @@ const expandSeries = (
       ...ruleOccurrences(event, ruleTzid, seriesWindow, local),
       ...movedIntoWindow(overrides, ruleTzid, seriesWindow, local),
     ];
-  } catch (cause) {
+  } catch (error) {
     // ical.js's own errors don't say which event they are about.
     throw new Error(
-      `Could not work out the occurrences of event ${event.uid}: ${cause instanceof Error ? cause.message : String(cause)}`,
-      { cause },
+      `Could not work out the occurrences of event ${event.uid}: ${error instanceof Error ? error.message : String(error)}`,
+      { cause: error },
     );
   }
 };

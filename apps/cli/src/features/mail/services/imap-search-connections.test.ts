@@ -115,10 +115,8 @@ describe('searchMailboxes when an extra connection fails', () => {
     const primaryEvents: Array<string> = [];
     const brokenConnection: OpenConnection = Effect.sync(() => {
       const client = fakeClient(folders, messages, []);
-      client.getMailboxLock = (() =>
-        Promise.reject(
-          new Error('Connection not available'),
-        )) as ImapFlow['getMailboxLock'];
+      client.getMailboxLock = () =>
+        Promise.reject(new Error('Connection not available'));
       return client;
     });
     const hits = await Effect.runPromise(
@@ -139,10 +137,10 @@ describe('searchMailboxes when an extra connection fails', () => {
     // Fails only after the first connection has searched every other folder.
     const lateBreakingConnection: OpenConnection = Effect.sync(() => {
       const client = fakeClient(folders, messages, []);
-      client.getMailboxLock = (() =>
-        Bun.sleep(20).then(() =>
-          Promise.reject(new Error('Connection not available')),
-        )) as ImapFlow['getMailboxLock'];
+      client.getMailboxLock = () =>
+        Bun.sleep(20).then(() => {
+          throw new Error('Connection not available');
+        });
       return client;
     });
     const hits = await Effect.runPromise(
@@ -161,12 +159,12 @@ describe('searchMailboxes when an extra connection fails', () => {
     const openConnection: OpenConnection = Effect.sync(() => {
       const client = fakeClient(folders, messages, []);
       const lock = client.getMailboxLock.bind(client);
-      client.getMailboxLock = ((path: string) => {
+      client.getMailboxLock = (path: string) => {
         listedByExtras.push(
           (client as unknown as { folders: Map<string, unknown> }).folders.size,
         );
         return lock(path);
-      }) as ImapFlow['getMailboxLock'];
+      };
       return client;
     });
     await Effect.runPromise(
@@ -187,10 +185,10 @@ describe('searchMailboxes when the server rejects a search', () => {
     let rejected = 0;
     const rejectingConnection: OpenConnection = Effect.sync(() => {
       const client = fakeClient(folders, messages, []);
-      client.search = (() => {
+      client.search = () => {
         rejected += 1;
         return Promise.resolve(false);
-      }) as ImapFlow['search'];
+      };
       return client;
     });
     const hits = await Effect.runPromise(
@@ -211,14 +209,12 @@ describe('searchMailboxes when the server rejects a search', () => {
       const search = client.search.bind(client);
       const lock = client.getMailboxLock.bind(client);
       let selected = '';
-      client.getMailboxLock = ((path: string) => {
+      client.getMailboxLock = (path: string) => {
         selected = path;
         return lock(path);
-      }) as ImapFlow['getMailboxLock'];
-      client.search = ((query) =>
-        selected === 'Folder 3'
-          ? Promise.resolve(false)
-          : search(query)) as ImapFlow['search'];
+      };
+      client.search = (query) =>
+        selected === 'Folder 3' ? Promise.resolve(false) : search(query);
       return client;
     };
     const error = await Effect.runPromise(
@@ -246,10 +242,10 @@ describe('searchMailboxes when interrupted', () => {
       const state = { closes: 0 };
       extra = state;
       let reject: (error: Error) => void = () => undefined;
-      client.getMailboxLock = (() =>
+      client.getMailboxLock = () =>
         new Promise((_resolve, rejectLock) => {
           reject = rejectLock;
-        })) as ImapFlow['getMailboxLock'];
+        });
       client.close = () => {
         state.closes += 1;
         reject(new Error('connection closed'));

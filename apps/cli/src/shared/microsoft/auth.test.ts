@@ -2,8 +2,8 @@ import { describe, expect, it } from 'bun:test';
 import { Effect, Result } from 'effect';
 import {
   type DeviceCode,
-  type MicrosoftApp,
   makeMicrosoftAuth,
+  type MicrosoftApp,
   type PostForm,
 } from './auth';
 

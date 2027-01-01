@@ -3,8 +3,8 @@ import { DateTime, Effect, Result } from 'effect';
 import ICAL from 'ical.js';
 import {
   cancelledDays,
-  type GraphSeries,
   graphEventDetail,
+  type GraphSeries,
   recurrenceRule,
   seriesRecurrence,
 } from './graph-detail';

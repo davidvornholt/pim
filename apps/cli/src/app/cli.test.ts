@@ -8,7 +8,7 @@ const fixturePath = Bun.fileURLToPath(
 );
 
 type CliResult = {
-  readonly exitCode: number;
+  readonly exitCode: number | null;
   readonly stdout: string;
   readonly stderr: string;
 };

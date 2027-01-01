@@ -22,15 +22,15 @@ import {
   type EventSearch,
 } from './calendar-source';
 import {
-  GraphSeries,
   graphEventDetail,
+  GraphSeries,
   seriesRecurrence,
 } from './graph-detail';
 import {
   decodeGraphEvent,
   GraphCalendar,
-  GraphEvent,
   graphCalendar,
+  GraphEvent,
   graphEventSummary,
   graphMentions,
   graphSpan,

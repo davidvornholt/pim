@@ -4,8 +4,8 @@ import { requireSafeKeyword } from '../features/mail/services/draft-tags';
 import { Imap } from '../features/mail/services/imap';
 import {
   defineCommand,
-  type FlagValues,
   flag,
+  type FlagValues,
   UsageError,
 } from '../shared/command-line';
 import { readPipedStdin } from '../shared/terminal';

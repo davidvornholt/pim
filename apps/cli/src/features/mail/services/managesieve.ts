@@ -226,12 +226,11 @@ export const logIn = (
 
 export const makeSession = (wire: SieveWire) => ({
   listScripts: run(wire, 'LISTSCRIPTS', 'list Sieve scripts').pipe(
-    Effect.map(
-      (reply): ReadonlyArray<SieveScript> =>
-        reply.lines.map(([name = '', state]) => ({
-          name,
-          active: state?.toUpperCase() === 'ACTIVE',
-        })),
+    Effect.map((reply): ReadonlyArray<SieveScript> =>
+      reply.lines.map(([name = '', state]) => ({
+        name,
+        active: state?.toUpperCase() === 'ACTIVE',
+      })),
     ),
   ),
   getScript: (name: string) =>
