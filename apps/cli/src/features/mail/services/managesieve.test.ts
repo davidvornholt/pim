@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect } from 'effect';
-import { logIn, makeSession, type SieveWire, saveScript } from './managesieve';
+import { logIn, makeSession, saveScript, type SieveWire } from './managesieve';
 import { parseReply } from './managesieve-reply';
 
 const greeting = '"IMPLEMENTATION" "Test"\r\n"SASL" ""\r\n"STARTTLS"\r\nOK\r\n';

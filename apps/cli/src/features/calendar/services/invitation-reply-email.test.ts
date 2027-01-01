@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'bun:test';
 import { unfolded } from './caldav-write.fixture';
 import { vevent } from './ical.fixture';
-import { invitationIcs, received, review } from './invitation.fixture';
 import { invitationReply } from './invitation-reply-email';
+import { invitationIcs, received, review } from './invitation.fixture';
 
 const nowMs = Date.parse('2026-10-28T09:15:00Z');
 

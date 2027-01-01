@@ -22,8 +22,7 @@ type SwitchFlag = {
 };
 
 type Flag =
-  | ValueFlag<'text' | 'integer' | 'texts' | 'integers', boolean>
-  | SwitchFlag;
+  ValueFlag<'text' | 'integer' | 'texts' | 'integers', boolean> | SwitchFlag;
 
 type Flags = Readonly<Record<string, Flag>>;
 

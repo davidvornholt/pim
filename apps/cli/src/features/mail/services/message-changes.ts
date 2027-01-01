@@ -23,10 +23,7 @@ import { requireCurrentUidValidity } from './uid-validity';
 const maxBatchSize = 500;
 
 type ChangeError =
-  | ImapError
-  | FolderNotFoundError
-  | MessageChangeError
-  | StaleUidError;
+  ImapError | FolderNotFoundError | MessageChangeError | StaleUidError;
 
 const batchUids = (
   batch: MessageBatch,

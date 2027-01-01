@@ -32,11 +32,8 @@
         ".agents/skills/screenshots-in-prs",
         ".agents/skills/ux-ui",
         ".mise/config.toml",
-        "biome.base.jsonc",
-        "biome-plugins/no-sibling-feature-imports.grit",
-        "biome-plugins/no-tailwind-palette-classes.grit",
-        "biome-plugins/no-unasserted-accessibility-scan.grit",
-        "biome-plugins/no-uncancellable-request.grit",
+        "bunfig.toml",
+        "lint-rules/standards.js",
         "justfile",
         "secrets.just",
         "nix/standards-bun.nix",
@@ -52,6 +49,9 @@
     }
   },
   "addons": {
+    "failing-writes": {
+      "paths": ["packages/failing-writes"]
+    },
     "pr-preview": {
       "paths": [
         ".github/actions/pr-preview-config",

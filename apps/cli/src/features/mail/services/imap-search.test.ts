@@ -188,7 +188,7 @@ describe('searchMailboxes when the server rejects the search', () => {
     result: false | undefined = false,
   ): ImapFlow => {
     const client = fakeClient(folders, new Map(), events);
-    client.search = (() => Promise.resolve(result)) as ImapFlow['search'];
+    client.search = () => Promise.resolve(result);
     client.fetch = () => {
       throw new Error('a rejected search must not fetch');
     };

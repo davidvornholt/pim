@@ -22,8 +22,8 @@ import {
   invitedOccurrences,
   ownAttendees,
   type Parties,
-  type Partstat,
   partiesOf,
+  type Partstat,
   type ReceivedInvitation,
   sentAnswerStatus,
 } from './invitation';

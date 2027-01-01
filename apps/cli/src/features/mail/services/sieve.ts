@@ -11,9 +11,9 @@ import {
   logIn,
   makeSession,
   openWire,
-  type SieveSession,
   saveScript,
   sievePort,
+  type SieveSession,
 } from './managesieve';
 
 const makeSieve = Effect.gen(function* () {

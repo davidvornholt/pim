@@ -353,8 +353,7 @@ export const importChange = (
   invitation: ReceivedInvitation,
   addresses: ReadonlyArray<string>,
   stored:
-    | { readonly href: string; readonly object: CalendarObject }
-    | undefined,
+    { readonly href: string; readonly object: CalendarObject } | undefined,
 ): Result.Result<ImportChange, string> => {
   const refusal = importRefusal(invitation, addresses);
   if (refusal !== undefined) {

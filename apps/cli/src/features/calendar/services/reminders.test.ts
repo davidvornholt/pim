@@ -3,8 +3,8 @@ import { Result } from 'effect';
 import { berlin } from './ical.fixture';
 import {
   parseReminder,
-  type ReminderTime,
   reminderFormats,
+  type ReminderTime,
   reminderWhen,
 } from './reminders';
 

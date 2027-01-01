@@ -3,7 +3,6 @@ import { Effect, Result } from 'effect';
 import { unfolded } from './caldav-write.fixture';
 import { parseCalendar } from './event-fields';
 import type { ReceivedInvitation } from './invitation';
-import { invitationIcs, received, review } from './invitation.fixture';
 import { importChange } from './invitation-merge';
 import {
   copyHref,
@@ -13,6 +12,7 @@ import {
   weekly,
   withOccurrence,
 } from './invitation-reply.fixture';
+import { invitationIcs, received, review } from './invitation.fixture';
 
 const changeOf = (invitation: ReceivedInvitation, stored?: string) =>
   importChange(

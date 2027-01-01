@@ -13,10 +13,7 @@ import { graphApp } from './app';
 import { type GraphClient, type GraphFetch, makeGraphClient } from './client';
 
 export type GraphSessionError =
-  | GraphNotConfiguredError
-  | MissingCredentialsError
-  | KeyringError
-  | OAuthError;
+  GraphNotConfiguredError | MissingCredentialsError | KeyringError | OAuthError;
 
 export const graphSettings = (
   account: Account,

@@ -31,10 +31,7 @@ import {
 // Writes go to the server that holds the calendar or event: the account's
 // CalDAV server, or Outlook through Microsoft Graph.
 export type CalendarWriteError =
-  | CalDavWriteError
-  | OutlookWriteError
-  | GraphSessionError
-  | GraphRequestError;
+  CalDavWriteError | OutlookWriteError | GraphSessionError | GraphRequestError;
 
 const noTeams = (href: string) =>
   new EventChangeError({

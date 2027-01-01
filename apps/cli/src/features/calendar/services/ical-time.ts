@@ -145,7 +145,7 @@ export const formatInstant = (
 
 // The UTC form CalDAV time-range filters expect, like 20261027T130000Z.
 export const formatUtcStamp = (epochMillis: number): string =>
-  new Date(epochMillis).toISOString().replace(/[-:]|\.\d{3}/gu, '');
+  new Date(epochMillis).toISOString().replaceAll(/[-:]|\.\d{3}/gu, '');
 
 // The window from the start of `from` to the end of `to`, both local dates.
 export const localDayWindow = (

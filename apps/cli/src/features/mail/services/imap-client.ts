@@ -33,8 +33,7 @@ export const retireClient = (client: WarmClient): Effect.Effect<void> =>
 
 // A password for password accounts, or a Microsoft access token for XOAUTH2.
 export type ImapLogin =
-  | { readonly pass: string }
-  | { readonly accessToken: string };
+  { readonly pass: string } | { readonly accessToken: string };
 
 export const makeClient = (
   { mail }: MailAccount,

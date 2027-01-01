@@ -10,7 +10,6 @@ import {
 import { calendarRoutes, unfolded } from './caldav-write.fixture';
 import { berlin } from './ical.fixture';
 import { unansweredCopy } from './invitation';
-import { invitationIcs, received, review } from './invitation.fixture';
 import { importInvitation } from './invitation-import';
 import {
   copies,
@@ -19,6 +18,7 @@ import {
   routesWith,
   storedCopy,
 } from './invitation-reply.fixture';
+import { invitationIcs, received, review } from './invitation.fixture';
 
 const leftToCalendarApp = 'ORGANIZER;CN=Boss;SCHEDULE-AGENT=CLIENT';
 

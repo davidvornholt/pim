@@ -13,7 +13,6 @@ import { noScheduling, unfolded } from './caldav-write.fixture';
 import { parseCalendar } from './event-fields';
 import { berlin } from './ical.fixture';
 import { unansweredCopy } from './invitation';
-import { invitationIcs, received, review } from './invitation.fixture';
 import { describeInvitation } from './invitation-copies';
 import { importChange } from './invitation-merge';
 import { answerInvitation } from './invitation-reply';
@@ -29,6 +28,7 @@ import {
   weekly,
   withOccurrence,
 } from './invitation-reply.fixture';
+import { invitationIcs, received, review } from './invitation.fixture';
 
 const answered = (accepted: string) => ({
   status: 200,

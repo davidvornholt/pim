@@ -145,7 +145,7 @@ describe('buildCalendarReply', () => {
       }),
     );
     const parsed = await simpleParser(raw);
-    const [calendar] = parsed.attachments.filter(
+    const calendar = parsed.attachments.find(
       ({ contentType }) => contentType === 'text/calendar',
     );
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'bun:test';
 import { Effect, Result, Schema } from 'effect';
-import { type GraphFetch, graphFailure, makeGraphClient } from './client';
+import { graphFailure, type GraphFetch, makeGraphClient } from './client';
 
 type Call = {
   readonly url: string;

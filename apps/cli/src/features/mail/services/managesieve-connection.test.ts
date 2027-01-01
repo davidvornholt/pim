@@ -18,7 +18,7 @@ const serve = (greetingChunks: ReadonlyArray<string>, answer: Answer) => {
         for (const chunk of greetingChunks) {
           socket.write(chunk);
           // Separate writes, so the client sees the reply split up.
-          // biome-ignore lint/performance/noAwaitInLoops: the chunks must arrive in order, one at a time.
+          // eslint-disable-next-line no-await-in-loop -- the chunks must arrive in order, one at a time.
           await Bun.sleep(10);
         }
       },

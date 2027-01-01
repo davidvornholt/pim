@@ -6,8 +6,8 @@ import type {
 import { Imap } from '../features/mail/services/imap';
 import {
   defineCommand,
-  type FlagValues,
   flag,
+  type FlagValues,
   UsageError,
 } from '../shared/command-line';
 import { type CommandEffect, configuredEmail, json } from './command-support';
@@ -21,14 +21,12 @@ const batchFlags = {
 
 const batchOf = (values: FlagValues<typeof batchFlags>) =>
   configuredEmail(values.account).pipe(
-    Effect.map(
-      (account): MessageBatch => ({
-        account,
-        folder: values.folder,
-        uidValidity: values.uidValidity,
-        uids: values.uid,
-      }),
-    ),
+    Effect.map((account): MessageBatch => ({
+      account,
+      folder: values.folder,
+      uidValidity: values.uidValidity,
+      uids: values.uid,
+    })),
   );
 
 const destinationOf = (

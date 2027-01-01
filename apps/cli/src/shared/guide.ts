@@ -27,11 +27,11 @@ export const readGuide: Effect.Effect<Guide, ConfigError> = Effect.gen(
       try: () =>
         Bun.file(path)
           .text()
-          .catch((cause: unknown) => {
-            if (isMissingFile(cause)) {
+          .catch((error: unknown) => {
+            if (isMissingFile(error)) {
               return null;
             }
-            throw cause;
+            throw error;
           }),
       catch: (cause) =>
         new ConfigError({
